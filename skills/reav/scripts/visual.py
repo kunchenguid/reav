@@ -4,7 +4,7 @@ import re
 import numpy as np
 from PIL import Image
 
-from core import ff, run, save
+from core import ff, register, run, save_measure
 
 
 def scenes(root, f):
@@ -14,19 +14,21 @@ def scenes(root, f):
             "-map",
             f"0:{f['video_index']}",
             "-vf",
-            "scale=320:-2,select='gte(scene,0)',metadata=print:key=lavfi.scene_score:file=-",
+            "settb=AVTB,scale=320:-2,select='gte(scene,0)',metadata=print:key=lavfi.scene_score:file=-",
             "-f",
             "null",
             "-",
         )
     )
     scores = [
-        [float(t), float(s)]
-        for t, s in re.findall(rb"pts_time:\s*(\S+)\s+lavfi.scene_score=(\S+)", raw)
+        [int(t) / 1_000_000, float(s)]
+        for t, s in re.findall(
+            rb"pts:\s*(-?\d+)\s+pts_time:\S+\s+lavfi.scene_score=(\S+)", raw
+        )
     ]
     if not scores:
         raise ValueError("No ffmpeg scene scores")
-    save(root / "scores.json", scores)
+    save_measure(root / "scores.json", scores)
     # On a tie prefer the higher plateau: rapid motion produces many weak peaks.
     levels = [i / 100 for i in range(20, 61)]
     groups = {}
@@ -48,7 +50,7 @@ def scenes(root, f):
         }
         for a, b in itertools.pairwise(points)
     ]
-    save(root / "shots.json", shots)
+    save_measure(root / "shots.json", shots)
     return {
         "candidates": [t for t, s in scores if s >= 0.2 and t not in chosen],
         "frames": len(scores),
@@ -109,6 +111,7 @@ def colours(root, f):
         raise ValueError("No thumbnails")
     bar = a.mean(2).astype("uint8").transpose(1, 0, 2)
     Image.fromarray(bar).resize((min(len(a) * 2, 3000), 120)).save(root / "barcode.png")
+    register(root.parent, ["measures/barcode.png"])
     hist = []
     for frame in a:
         hsv = np.asarray(Image.fromarray(frame).convert("HSV"), dtype=int)
@@ -141,5 +144,5 @@ def colours(root, f):
         "palettes": palettes,
         "repeats": repeats(a, f["duration"]),
     }
-    save(root / "visual.json", result)
+    save_measure(root / "visual.json", result)
     return result

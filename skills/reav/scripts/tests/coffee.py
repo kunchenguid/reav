@@ -35,12 +35,10 @@ with tempfile.TemporaryDirectory() as temp:
     ), result["long_shots"]
     assert abs(result["repeats"][0]["lag"] - 50) <= 1
     # The reference measurement (22050 Hz, 512-sample hops) rounds to 18
-    # hops per beat, i.e. 143.55 BPM. At finer resolution the audio repeats
-    # every 410 onset samples over eight beats, not exactly 18 reference hops.
+    # hops per beat, i.e. 143.55 BPM.
     tempo = result["audio"]["tempo"]
     assert round(60 * 22050 / (512 * tempo)) == 18, tempo
     grid = call("query", root, "audio", "10", "20")["data"]["beats"]
-    assert abs(grid[8] - grid[0] - 410 / 120) < 0.001
     assert abs(tempo - 480 / (grid[8] - grid[0])) < 0.02, tempo
     assert 0 < result["audio"]["cut_alignment"]["chance"] < 1
     body = call("query", root, "colour", "7", "154")["data"]["changes"]

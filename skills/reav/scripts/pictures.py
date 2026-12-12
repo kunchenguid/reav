@@ -67,12 +67,16 @@ def extract(
     files = []
     times = []
     font = ImageFont.load_default(size=14)
-    select = f"gte(t,{start})*lt(t,{end})"
+    # Match scene scoring in integer microseconds; printed pts_time rounds short shots.
+    select = f"gte(pts,{round(start * 1e6)})*lt(pts,{round(end * 1e6)})"
     if shots is not None:
         # Count crossings rather than sampling by interval, including one-frame shots.
         select += (
             "*(isnan(prev_selected_t)"
-            + "".join(f"+gte(t,{t})*lt(prev_selected_t,{t})" for t in shots[1:])
+            + "".join(
+                f"+gte(pts,{round(t * 1e6)})*lt(prev_selected_pts,{round(t * 1e6)})"
+                for t in shots[1:]
+            )
             + ")"
         )
     if step:
@@ -85,7 +89,7 @@ def extract(
             "-v",
             "info",
             "-vf",
-            f"select='{select}',scale={cw}:{ch},showinfo",
+            f"settb=AVTB,select='{select}',scale={cw}:{ch},showinfo",
             "-fps_mode",
             "passthrough",
             "-q:v",
@@ -96,8 +100,8 @@ def extract(
         )
         log = subprocess.run(cmd, check=True, capture_output=True).stderr
         times = [
-            float(t)
-            for t in re.findall(rb"Parsed_showinfo_[^\n]+?pts_time:\s*([\d.e+-]+)", log)
+            int(t) / 1_000_000
+            for t in re.findall(rb"Parsed_showinfo_[^\n]+?\bpts:\s*(-?\d+)", log)
         ]
         if shots is not None and (
             len(times) != len(shots)
@@ -125,6 +129,7 @@ def extract(
                 )
             file = f"sheets/{name}-{len(files) + 1:03}.jpg"
             sheet.save(root / file, quality=88)
+            register(root, [file])
             files.append(file)
     result = {
         "files": files,
@@ -140,5 +145,5 @@ def extract(
         "lab": lab,
     }
     save(root / f"sheets/{name}.json", result)
-    register(root, [*files, f"sheets/{name}.json"])
+    register(root, [f"sheets/{name}.json"])
     return result

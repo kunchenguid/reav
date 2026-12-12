@@ -4,7 +4,7 @@
 # ///
 import math
 
-from core import brief, emit, load, main, open_folder, parser, register, save
+from core import brief, emit, load, main, open_folder, parser, save, save_measure
 from pictures import extract
 from sound import audio
 from visual import colours, scenes
@@ -17,10 +17,10 @@ def measure():
     out = root / "measures"
     if "sheets" not in m:
         edits = scenes(out, f)
-        save(out / "edits.json", edits)
+        save_measure(out / "edits.json", edits)
         visual = colours(out, f)
         sound = audio(root / f["media"], f, edits["cuts"])
-        save(out / "audio.json", sound)
+        save_measure(out / "audio.json", sound)
         m["barcode"] = "measures/barcode.png"
         m["sheets"] = extract(
             root,
@@ -29,20 +29,6 @@ def measure():
             f["duration"],
             max(1, math.ceil(f["duration"] / 600)),
             overview=True,
-        )
-        register(
-            root,
-            [
-                "measures/" + name
-                for name in (
-                    "edits.json",
-                    "shots.json",
-                    "scores.json",
-                    "visual.json",
-                    "barcode.png",
-                    "audio.json",
-                )
-            ],
         )
         save(root / "manifest.json", m)
     else:

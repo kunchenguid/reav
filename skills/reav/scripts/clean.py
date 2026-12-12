@@ -61,13 +61,19 @@ def clean():
         ):
             raise ValueError("Unrelated or linked content; refusing folder removal")
         files.append(item)
-    token = hashlib.sha256(
-        (
-            str(root.resolve())
-            + m["sha256"]
-            + "\n".join(sorted(str(x.relative_to(root)) for x in files))
-        ).encode()
-    ).hexdigest()[:16]
+    digest = hashlib.sha256(str(root.resolve()).encode())
+    for item in [root, *sorted(d for d in dirs if d.exists()), *sorted(files)]:
+        stat = item.stat()
+        identity = (
+            str(item.relative_to(root)),
+            stat.st_dev,
+            stat.st_ino,
+            stat.st_size,
+            stat.st_mtime_ns,
+            stat.st_ctime_ns,
+        )
+        digest.update(repr(identity).encode())
+    token = digest.hexdigest()[:16]
     if a.folder_preview:
         return emit(
             {

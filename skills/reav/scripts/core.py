@@ -106,3 +106,8 @@ def register(root, paths):
     with (root / ".reav-files").open("a", encoding="utf8") as f:
         for path in paths:
             f.write(path + "\n")
+
+
+def save_measure(path, data):
+    save(path, data)
+    register(path.parent.parent, [f"measures/{path.name}"])
