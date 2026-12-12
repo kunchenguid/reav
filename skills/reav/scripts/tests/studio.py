@@ -1,0 +1,128 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+"""Exercise the studio contract on a measured Coffee Run folder, without its media.
+
+The teardown must keep label counts separate from the audit, never promote an
+unsupported claim, and keep the last usable pair when an edit is invalid.
+"""
+
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+builder = Path(__file__).resolve().parents[1] / "board.py"
+source = Path(sys.argv[1])
+
+
+def write(root, name, value):
+    (root / name).write_text(json.dumps(value), encoding="utf8")
+
+
+def run(root, data, error=None):
+    write(root, "board.json", data)
+    result = subprocess.run(
+        [sys.executable, builder, root], text=True, capture_output=True, check=False
+    )
+    if error:
+        assert result.returncode and error in result.stderr, result
+    else:
+        assert not result.returncode, result.stderr
+        return json.loads(result.stdout)
+
+
+with tempfile.TemporaryDirectory() as temp:
+    root = Path(temp)
+    shutil.copy(source / "manifest.json", root)
+    for folder in ["measures", "sheets"]:
+        shutil.copytree(source / folder, root / folder, symlinks=True)
+    data = json.loads((builder.parents[1] / "assets/board.json").read_text())
+    data.update(
+        form="Animated short",
+        summary="A repeated run changes meaning at each stop.",
+        coverage="Overview at one second intervals; no direct listening.",
+        sections=[{"start": 7, "end": 44, "name": "First run"}],
+        choices=["run", "palette", "stop"],
+        findings=["repeat"],
+        beat_sheet=[{"start": 7, "end": 44, "beat": "Run", "action": "Keep moving"}],
+        shot_list=[
+            {"start": 7, "end": 44, "shot": "Side view", "setup": "Track sideways"}
+        ],
+    )
+    for tier, kit, time in zip(
+        data["recipe"], ["Paper", "Layers", "Blender"], ["A day", "A week", "Unknown"]
+    ):
+        tier.update(
+            kit=kit, time=time, steps=["Pan across a strip of original scenery."]
+        )
+    rows = []
+    for key, kind, lens, title, evidence in [
+        (
+            "run",
+            "seen",
+            "camera and staging",
+            "Side view",
+            "The runner stays in profile.",
+        ),
+        (
+            "palette",
+            "seen",
+            "colour and light",
+            "Distinct locations",
+            "The backdrop changes hue.",
+        ),
+        (
+            "stop",
+            "seen",
+            "writing and structure",
+            "A pause",
+            "The run ends at a counter.",
+        ),
+        (
+            "repeat",
+            "measured",
+            "edit rhythm",
+            "Repeat",
+            "The strongest lag is 50 seconds.",
+        ),
+        (
+            "take",
+            "inferred",
+            "edit rhythm",
+            "One take",
+            "The overview cannot rule out hidden cuts.",
+        ),
+    ]:
+        rows.append(
+            {
+                "id": key,
+                "kind": kind,
+                "title": title,
+                "lens": lens,
+                "evidence": evidence,
+                "why": "The repeating route makes changes easy to compare.",
+                "spans": [[7, 55]],
+                "frames": [],
+                "confidence": "medium",
+                "paths": [
+                    "measures/visual.json"
+                    if key == "repeat"
+                    else "sheets/overview-001.jpg"
+                ],
+                "audit": "not shown" if key == "take" else "supported",
+            }
+        )
+    (root / "claims.jsonl").write_text("".join(json.dumps(c) + "\n" for c in rows))
+    result = run(root, data)
+    assert result["labels"]["seen"] == 3 and result["labels"]["measured"] == 1
+    assert result["labels"]["inferred"] == 0 and result["audit"]["not shown"] == 1
+    outputs = [root / name for name in ["index.html", "teardown.md"]]
+    good = [p.read_bytes() for p in outputs]
+    run(root, dict(data, findings=["take"]), "findings[0]")
+    data["shot_list"][0]["end"] = 0
+    run(root, data, "shot_list[0].end")
+    assert good == [p.read_bytes() for p in outputs]

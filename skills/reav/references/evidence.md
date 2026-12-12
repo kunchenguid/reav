@@ -16,9 +16,10 @@ Required: unique ASCII id starting with a letter then letters, digits, `_` or `-
 
 Fetch starts `board.json` at `{}` (unwritten). Replace with the filled starter in `assets/board.json`. The ledger owns every claim: resolve IDs against it, don't duplicate claim prose. All fields below are required unless noted. Arrays preserve order.
 
-- `form`, `summary`: plain text. `sections`: chronological nonoverlapping `{start,end,name}` objects. Optional `kind` is a text category.
-- `choices`: three to six supported claim IDs in rank order. `findings`: additional IDs, grouped by ledger lens when displayed. `unknowns`: strings. Derive label and audit counts from the ledger.
+- `form`, `summary`, `coverage`: plain text. Keep summary to one sentence. State unit, rationale, budget, samples, step, drill-down count and ranges and review limitations in coverage. Older boards without coverage get the sample count and step only. `sections`: chronological nonoverlapping `{start,end,name}` objects. Optional `kind` is a text category.
+- `choices`: three to six supported claim IDs in rank order. `findings`: additional supported IDs, grouped by ledger lens when displayed. `unknowns`: strings. Audit every row before building. Count labels on supported rows and verdicts across all rows.
 - `recipe`: three `{name,kit,time,steps}` tiers; first three fields are strings, steps an ordered array of strings.
+- `beat_sheet`: chronological, nonoverlapping `{start,end,beat,action}` rows. `shot_list`: chronological, nonoverlapping `{start,end,shot,setup}` rows. Both tables take seconds and plain text.
 - `closer`: `{start,end,src,caption}` entries; src is a kept picture path. `rechecks`: `{claim,note}` entries by ID.
 - Optional `mine`: `{subject,tier,keep,shots}`. Subject is text, tier a recipe name, keep an array of choices' IDs, shots an array of `{start,end,name,slot}` where slot describes the original footage to shoot for that time range.
 
@@ -31,8 +32,10 @@ Fetch starts `board.json` at `{}` (unwritten). Replace with the filled starter i
 - `visual.json`: `palette_boundaries` pairs `[time,distance]` from 12×4 hue/saturation bins, half L1 between neighboring one-second windows, peaks above 0.28 within ±1.5 s. `palettes` rows `{start,end,colors}` with up to five hex colours. `repeats` ranks lags ≥5 s by mean cosine similarity of mean-centred 32×14 RGB thumbnails sampled once per second. Each `{lag,similarity,stretches}` gives source spans matching at +lag above 0.85 for ≥3 samples. A static image may score highly too.
 - `audio.json`: lufs, range_lu, true_peak_dbfs, silence spans (−45 dB, ≥0.3 s), energy_db_per_s (mono RMS dBFS), brightness_hz (spectral centroid), tempo (BPM from onset autocorrelation) and beats (estimated fixed grid refined over eight periods, not verified downbeats). `cut_alignment` gives hits, total, radius_s and chance (fraction of playback within that radius of a beat, assuming uniform cuts). Query seconds are `[second,energy,brightness]`; whole_video statistics aren't range-specific. Weak or short signals can yield null tempo and empty beats; no audio also omits level readings and sets status.
 - Optional `measures/{speech,ocr,motion,transnet}.json`: [local perception](perception.md) describes the rows, coverage and limits. Cite `measures/motion.json` only on inferred claims. Never substitute model output for the platform tracks or original shots.
-- `teardown.md` is the human-readable twin. Keep it and board data in sync.
+- `board.py E` writes `index.html` and `teardown.md` from the same data. Keep the evidence folder intact: video and pictures are relative to the page. Without the video, the monitor uses the nearest overview sample. Frame steps use the average frame rate, not exact variable-frame-rate boundaries. The Bars* lane marks every fourth estimated beat, not confirmed bars.
 
 ## Regression check
 
 Run `uv run scripts/tests/coffee.py /path/to/coffee.mkv` from the skill with an authorized 1280×536 24 fps copy of [Coffee Run](https://www.youtube.com/watch?v=PVGeM40dABA). The check uses a temporary directory and never edits the supplied film.
+
+Run `uv run scripts/tests/studio.py E` on a measured Coffee Run folder to check the generator against real evidence in a temporary copy without the video.
