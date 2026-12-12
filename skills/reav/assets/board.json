@@ -1,6 +1,7 @@
 {
   "form": "",
   "summary": "",
+  "coverage": "",
   "sections": [],
   "choices": [],
   "findings": [],
@@ -9,6 +10,8 @@
     {"name": "Creator", "kit": "", "time": "", "steps": []},
     {"name": "As made (estimate)", "kit": "", "time": "", "steps": []}
   ],
+  "beat_sheet": [],
+  "shot_list": [],
   "unknowns": [],
   "closer": [],
   "rechecks": []

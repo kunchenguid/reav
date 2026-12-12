@@ -1,0 +1,564 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+"""Build both views from one checked snapshot, without re-measuring the video."""
+
+import hashlib
+import html
+import json
+import math
+import re
+from collections import Counter
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+from claims import check
+from core import emit, load, main, open_folder, parser, register
+
+KIT = Path(__file__).resolve().parents[1] / "assets" / "studio"
+
+
+def require(condition, field, message):
+    if not condition:
+        raise ValueError(f"{field}: {message}")
+
+
+def text(value, field):
+    require(isinstance(value, str) and value.strip(), field, "expected nonempty text")
+    return value
+
+
+def array(value, field, minimum=0):
+    require(
+        isinstance(value, list) and len(value) >= minimum,
+        field,
+        f"expected list with at least {minimum} entries",
+    )
+    return value
+
+
+def number(value, field, lo=-math.inf, hi=math.inf):
+    require(
+        type(value) in (int, float) and math.isfinite(value) and lo <= value <= hi,
+        field,
+        "expected a finite number in range",
+    )
+    return value
+
+
+def fields(row, field, names):
+    require(isinstance(row, dict), field, "expected object")
+    for key in names.split():
+        text(row.get(key), f"{field}.{key}")
+
+
+def strings(row, key, minimum=0):
+    return [
+        text(v, f"{key}[{i}]") for i, v in enumerate(array(row.get(key), key, minimum))
+    ]
+
+
+def timed(rows, field, duration, names, ordered=False):
+    last = 0
+    for i, row in enumerate(array(rows, field, int(ordered))):
+        label = f"{field}[{i}]"
+        fields(row, label, names)
+        a = number(row.get("start"), label + ".start", last, duration)
+        z = number(row.get("end"), label + ".end", a, duration)
+        require(z > a, label + ".end", "must follow start")
+        if ordered:
+            last = z
+        if "kind" in row:
+            text(row["kind"], label + ".kind")
+    return rows
+
+
+def picture(root, name, field):
+    require(
+        re.fullmatch(
+            r"(frames|sheets|measures)/[\w.-]+\.(jpg|jpeg|png|webp)", text(name, field)
+        )
+        and (root / name).is_file(),
+        field,
+        "expected a kept picture path",
+    )
+
+
+def ledger(root, duration):
+    claims = {}
+    for i, line in enumerate(
+        (root / "claims.jsonl").read_text(encoding="utf8").split("\n"), 1
+    ):
+        if not line.strip():
+            continue
+        try:
+            c = json.loads(line)
+            fields(c, "claim", "id audit")
+            check(c, root, duration)
+            require(c["id"] not in claims, "id", "duplicate claim")
+            c.pop("check", None)  # Only board rechecks can supply a review note.
+            claims[c["id"]] = c
+        except (ValueError, KeyError, TypeError) as exc:
+            raise ValueError(f"claims.jsonl row {i}: {exc}") from exc
+    return claims
+
+
+def content(root, duration, sheets):
+    b = load(root / "board.json")
+    fields(b, "board", "form summary")
+    b.setdefault(
+        "coverage",
+        f"{sheets['count']} overview samples, {sheets['step']} s step. Review scope not recorded.",
+    )
+    text(b["coverage"], "coverage")
+    for key in b:
+        require(
+            key
+            in [
+                "form",
+                "summary",
+                "coverage",
+                "sections",
+                "choices",
+                "withdrawn_choices",
+                "findings",
+                "recipe",
+                "beat_sheet",
+                "shot_list",
+                "unknowns",
+                "closer",
+                "rechecks",
+                "mine",
+            ],
+            "board." + key,
+            "unexpected field",
+        )
+    for key, names in [
+        ("sections", "name"),
+        ("beat_sheet", "beat action"),
+        ("shot_list", "shot setup"),
+    ]:
+        timed(b.get(key), key, duration, names, True)
+    strings(b, "unknowns")
+    rows = ledger(root, duration)
+    supported = {k: c for k, c in rows.items() if c["audit"] == "supported"}
+    choices = strings(b, "choices")
+    require(len(choices) <= 6, "choices", "expected three to six ranked IDs")
+    findings = strings(b, "findings")
+    ids = choices + findings
+    require(len(set(ids)) == len(ids), "choices/findings", "duplicate claim ID")
+    for key in ["choices", "findings"]:
+        for i, k in enumerate(b[key]):
+            require(k in supported, f"{key}[{i}]", "expected supported claim ID")
+    for i, r in enumerate(array(b.get("rechecks"), "rechecks")):
+        fields(r, f"rechecks[{i}]", "claim note")
+        require(r["claim"] in rows, f"rechecks[{i}].claim", "unknown ID")
+        rows[r["claim"]]["check"] = r["note"]
+    failed = {r["claim"] for r in b["rechecks"] if r["claim"] not in supported}
+    withdrawn = strings(b, "withdrawn_choices") if "withdrawn_choices" in b else []
+    require(
+        set(withdrawn) <= failed and len(set(withdrawn)) == len(withdrawn),
+        "withdrawn_choices",
+        "expected distinct former ranked IDs with failed re-checks",
+    )
+    require(
+        len(choices) + len(withdrawn) >= 3,
+        "choices",
+        "expected three supported IDs unless withdrawn on re-check",
+    )
+    if len(choices) < 3:
+        b["partial"] = (
+            f"Partial update after re-check · Supported choices: {len(choices)}. The usual minimum is three."
+        )
+    for i, c in enumerate(timed(b.get("closer"), "closer", duration, "src caption")):
+        picture(root, c["src"], f"closer[{i}].src")
+    tiers = array(b.get("recipe"), "recipe", 3)
+    require(len(tiers) == 3, "recipe", "expected three tiers")
+    for i, r in enumerate(tiers):
+        fields(r, f"recipe[{i}]", "name kit time")
+        for j, s in enumerate(array(r.get("steps"), f"recipe[{i}].steps", 1)):
+            text(s, f"recipe[{i}].steps[{j}]")
+    names = {r["name"] for r in tiers}
+    require(len(names) == 3, "recipe.name", "expected distinct tiers")
+    if "mine" in b:
+        m = b["mine"]
+        fields(m, "mine", "subject tier")
+        require(m["tier"] in names, "mine.tier", "unknown recipe")
+        keep = strings(m, "keep")
+        lost = strings(m, "withdrawn_keep") if "withdrawn_keep" in m else []
+        require(
+            set(lost) <= set(withdrawn) and len(set(lost)) == len(lost),
+            "mine.withdrawn_keep",
+            "expected distinct IDs from withdrawn_choices",
+        )
+        if not keep:
+            require(
+                lost,
+                "mine.keep",
+                "expected at least one ranked ID unless withdrawn on re-check",
+            )
+            b["revision"] = (
+                "My version needs revision. A re-check withdrew the last kept choice. These shots are a draft."
+            )
+        require(
+            set(keep) <= set(choices) and len(set(keep)) == len(keep),
+            "mine.keep",
+            "expected distinct ranked IDs",
+        )
+        timed(m.get("shots"), "mine.shots", duration, "name slot", True)
+    b["claims"] = [supported[k] for k in choices]
+    b["findings"] = [supported[k] for k in findings]
+    labels = Counter(c["kind"] for c in supported.values())
+    b["labels"] = {
+        k: labels[k]
+        for k in dict.fromkeys(["measured", "seen", "inferred", "unknown", *labels])
+    }
+    counts = Counter(c["audit"] for c in rows.values())
+    b["audit"] = {k: counts[k] for k in ("supported", "contradicted", "not shown")}
+    b["citations"] = [
+        {
+            "id": k,
+            "kind": c["kind"],
+            "title": c["title"],
+            "paths": c["paths"],
+            "spans": c["spans"],
+            "confidence": c["confidence"],
+        }
+        for k, c in supported.items()
+    ]
+    return b
+
+
+def lanes(root, manifest, board, duration):
+    def measure(key):
+        return load(root / "measures" / f"{key}.json")
+
+    result = [{"type": "segments", "label": "Structure", "items": board["sections"]}]
+    if "mine" in board:
+        result.append(
+            {
+                "type": "segments",
+                "label": "Draft" if board.get("revision") else "My version",
+                "cls": "mine",
+                "items": board["mine"]["shots"],
+            }
+        )
+    picture(root, manifest.get("barcode"), "barcode")
+    result.append({"type": "image", "label": "Colour", "src": manifest["barcode"]})
+    visual = measure("visual")
+    fields(visual, "visual", "")
+    changes = array(visual["palette_boundaries"], "palette_boundaries")
+    for pair in changes:
+        require(
+            len(array(pair, "palette_boundaries")) == 2,
+            "palette_boundaries",
+            "expected time and distance",
+        )
+        number(pair[0], "palette_boundaries.time", 0, duration)
+        number(pair[1], "palette_boundaries.distance", 0)
+    result.append({"type": "ticks", "label": "Colour changes", "at": changes})
+    shots = array(measure("shots"), "shots", 1)
+    cuts = []
+    for shot in shots:
+        fields(shot, "shots", "")
+        cuts.append(number(shot.get("start_time"), "shots.start_time", 0, duration))
+    result.append({"type": "ticks", "label": "Cuts", "cls": "strong", "at": cuts[1:]})
+    audio = measure("audio")
+    fields(audio, "audio", "")
+    levels = array(audio["energy_db_per_s"], "energy_db_per_s")
+    if levels:
+        result.append(
+            {
+                "type": "curve",
+                "label": "Loudness",
+                "step": 1,
+                "values": [number(x, "energy_db_per_s") for x in levels],
+            }
+        )
+    beats = array(audio["beats"], "beats")
+    if beats:
+        bpm = round(number(audio["tempo"], "tempo", 0))
+        # The grid estimates pulse, not downbeats. Mark groups of four as a guide.
+        ticks = [number(t, "beats", 0, duration) for t in beats]
+        result.append(
+            {
+                "type": "ticks",
+                "label": f"Bars* · {bpm} BPM",
+                "cls": "quiet",
+                "at": ticks[::4],
+            }
+        )
+    cues = array(measure("captions"), "captions")
+    label, field = "Captions", "captions"
+    if not cues and (root / "measures/speech.json").is_file():
+        saved = measure("speech")
+        fields(saved, "speech", "")
+        label, field = "Speech (est.)", "speech.rows"
+        cues = array(saved.get("rows"), field)
+    speech = []
+    for c in cues:
+        fields(c, field, "")
+        a, z = (
+            max(0, number(c.get("start"), field + ".start")),
+            min(duration, number(c.get("end"), field + ".end")),
+        )
+        if z > a:
+            speech.append({"start": a, "end": z, "name": ""})
+    if speech:
+        result.append({"type": "segments", "label": label, "items": speech})
+    return result
+
+
+def snapshot(root):
+    m = open_folder(root)
+    fields(m, "manifest", "id source")
+    f = m["facts"]
+    fields(f, "facts", "title aspect media")
+    for k in ["credit", "license"]:
+        if f.get(k) is not None:
+            require(isinstance(f[k], str), "facts." + k, "expected text or null")
+    for k in ["duration", "fps"]:
+        require(number(f.get(k), "facts." + k) > 0, "facts." + k, "must be positive")
+    require(
+        re.fullmatch(r"media/video\.\w+", f["media"]),
+        "facts.media",
+        "expected local video",
+    )
+    if not (root / f["media"]).is_file():
+        f["media"] = None
+    s = m["sheets"]
+    fields(s, "sheets", "")
+    for k in ["count", "cols", "rows", "cellw", "cellh", "width", "pad", "lab", "step"]:
+        require(
+            type(s.get(k)) is int and s[k] > 0,
+            "sheets." + k,
+            "expected positive integer",
+        )
+    files = strings(s, "files", 1)
+    require(
+        len(files) == math.ceil(s["count"] / (s["cols"] * s["rows"])),
+        "sheets.files",
+        "page count mismatch",
+    )
+    for name in files:
+        picture(root, name, "sheets.files")
+    times = [
+        number(t, "sheets.times", 0, f["duration"])
+        for t in array(s.get("times"), "sheets.times")
+    ]
+    require(
+        len(times) == s["count"] and times == sorted(times),
+        "sheets.times",
+        "expected one ordered time per sample",
+    )
+    b = content(root, f["duration"], s)
+    b["planId"] = hashlib.sha256(
+        json.dumps(b.get("mine"), sort_keys=True).encode()
+    ).hexdigest()[:16]
+    return dict(
+        b,
+        id=m["id"],
+        source=m["source"],
+        facts=dict(f, form=b["form"]),
+        sheets=s,
+        lanes=lanes(root, m, b, f["duration"]),
+    )
+
+
+def page(data):
+    def read(name):
+        return (KIT / name).read_text(encoding="utf8")
+
+    f = data["facts"]
+    # Export discovers files in CSS and markup, not in the inline JSON.
+    parts = {
+        "TITLE": html.escape(f["title"]),
+        "CSS": read("studio.css"),
+        "JS": read("studio.js"),
+        "SHEET_RULES": "\n".join(
+            f'[data-sh="{i}"]{{background-image:url("{name}")}}'
+            for i, name in enumerate(data["sheets"]["files"])
+        ),
+        "VIDEO_SRC": f' src="{f["media"]}"' if f["media"] else "",
+        "LOOK_IMAGES": "".join(
+            f'<img data-look="{i}" src="{c["src"]}" alt="Closer look {i + 1}" hidden>'
+            for i, c in enumerate(data["closer"])
+        ),
+        "LANE_IMAGES": "".join(
+            f'<img data-lane="{i}" src="{l["src"]}" alt="">'
+            for i, l in enumerate(data["lanes"])
+            if l["type"] == "image"
+        ),
+        "DATA": json.dumps(data, separators=(",", ":"), allow_nan=False).replace(
+            "<", r"\u003c"
+        ),
+    }
+    return re.sub(r"{{(\w+)}}", lambda match: parts[match[1]], read("studio.html"))
+
+
+def tc(t):
+    minutes, ms = divmod(round(1000 * t), 60000)
+    return f"{minutes}:{ms / 1000:06.3f}".rstrip("0").rstrip(".")
+
+
+def md(value):
+    return re.sub(
+        r"([\\`*_\[\]#|~])", r"\\\1", html.escape(" ".join(value.split()), quote=False)
+    )
+
+
+def markdown(d):
+    f = d["facts"]
+    out = [
+        f"# {md(f['title'])}",
+        "",
+        " · ".join(
+            md(str(v))
+            for v in [
+                d["form"],
+                tc(f["duration"]),
+                f["aspect"],
+                f"{f['fps']:g} fps",
+                f.get("credit"),
+                f.get("license"),
+                d["source"],
+            ]
+            if v
+        ),
+        "",
+        md(d["summary"]),
+        "",
+        "Coverage: " + md(d["coverage"]),
+    ]
+
+    def heading(title):
+        out.extend(["", "## " + title, ""])
+
+    def table(title, labels, rows):
+        heading(title)
+        out.extend([" | ".join(labels), " | ".join(["---"] * len(labels))])
+        out.extend(" | ".join(md(cell) for cell in row) for row in rows)
+
+    def span(s):
+        return f"{tc(s['start'])}–{tc(s['end'])}"
+
+    def where(c):
+        return ", ".join(f"{tc(a)}–{tc(z)}" for a, z in c["spans"])
+
+    def claim(c):
+        out.extend(
+            [
+                f"**{md(c['title'])}** ({md(c['id'])}, {md(c['kind'])}) · {where(c)}",
+                "",
+                md(c["why"]),
+                "",
+                "Evidence: " + md(c["evidence"]),
+                "",
+            ]
+        )
+        if c["frames"]:
+            out.extend(["Frames: " + ", ".join(map(tc, c["frames"])), ""])
+
+    heading("Choices")
+    if "partial" in d:
+        out.extend([d["partial"], ""])
+    for i, c in enumerate(d["claims"], 1):
+        out.append(f"### {i}. {md(c['lens'])}")
+        out.append("")
+        claim(c)
+    for lens in dict.fromkeys(c["lens"] for c in d["findings"]):
+        heading("Further findings: " + md(lens))
+        for c in d["findings"]:
+            if c["lens"] == lens:
+                claim(c)
+    table(
+        "Structure", ["Time", "Section"], ((span(s), s["name"]) for s in d["sections"])
+    )
+    heading("Make one like it")
+    for r in d["recipe"]:
+        out.extend(
+            [
+                "### " + md(r["name"]),
+                "",
+                f"Kit: {md(r['kit'])} · Time: {md(r['time'])}",
+                "",
+            ]
+        )
+        out.extend(f"{i}. {md(s)}" for i, s in enumerate(r["steps"], 1))
+        out.append("")
+    table(
+        "Beat sheet",
+        ["Time", "Beat", "Action"],
+        ((span(s), s["beat"], s["action"]) for s in d["beat_sheet"]),
+    )
+    table(
+        "Shot list",
+        ["Time", "Shot", "Setup"],
+        ((span(s), s["shot"], s["setup"]) for s in d["shot_list"]),
+    )
+    if "mine" in d:
+        m = d["mine"]
+        heading("My version")
+        if "revision" in d:
+            out.extend([d["revision"], ""])
+        out.append(
+            md(f"{m['subject']} · {m['tier']} · Keep: {', '.join(m['keep']) or 'none'}")
+        )
+        table(
+            "My shots",
+            ["Time", "Shot", "Slot"],
+            ((span(s), s["name"], s["slot"]) for s in m["shots"]),
+        )
+    if d["closer"]:
+        heading("Closer looks")
+        out.extend(
+            f"- {span(c)}: {md(c['caption'])} ({md(c['src'])})" for c in d["closer"]
+        )
+    if d["rechecks"]:
+        heading("Re-checks")
+        out.extend(f"- {md(r['claim'])}: {md(r['note'])}" for r in d["rechecks"])
+    heading("What I could not tell")
+    out.extend("- " + md(u) for u in d["unknowns"])
+    table(
+        "Supported claims",
+        ["ID", "Claim", "Kind", "Confidence", "Time", "Evidence"],
+        (
+            (
+                c["id"],
+                c["title"],
+                c["kind"],
+                c["confidence"],
+                where(c),
+                ", ".join(c["paths"]),
+            )
+            for c in d["citations"]
+        ),
+    )
+    for title, key in [("Supported labels", "labels"), ("Audit", "audit")]:
+        out.extend(
+            ["", title + ": " + " · ".join(f"{k}: {v}" for k, v in d[key].items())]
+        )
+    return "\n".join(out) + "\n"
+
+
+def build():
+    root = parser().parse_args().folder
+    data = snapshot(root)
+    outputs = {"teardown.md": markdown(data), "index.html": page(data)}
+    for name, body in outputs.items():
+        # Never let the live preview reload a partial page.
+        with NamedTemporaryFile("w", encoding="utf8", dir=root, delete=False) as file:
+            file.write(body)
+        Path(file.name).replace(root / name)
+    registry = root / ".reav-files"
+    if (
+        not registry.exists()
+        or "index.html" not in registry.read_text(encoding="utf8").splitlines()
+    ):
+        register(root, ["index.html"])
+    emit({"files": list(outputs), "audit": data["audit"], "labels": data["labels"]})
+
+
+if __name__ == "__main__":
+    main(build)
