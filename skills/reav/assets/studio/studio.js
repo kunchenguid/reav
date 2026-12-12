@@ -9,12 +9,13 @@
     S = D.sheets;
   const esc = (s) =>
     String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  const fmt = (t, d = 0) => {
+  const fmt = (t, d = 3) => {
     const k = 10 ** d;
     t = Math.max(0, d ? Math.round(t * k) / k : Math.floor(t + 1e-6));
     const m = Math.floor(t / 60),
       s = t - m * 60;
-    return m + ":" + (d ? s.toFixed(d).padStart(3 + d, "0") : String(s).padStart(2, "0"));
+    const seconds = d ? s.toFixed(d).padStart(3 + d, "0") : String(s).padStart(2, "0");
+    return m + ":" + (d === 3 ? seconds.replace(/\.?0+$/, "") : seconds);
   };
   const pct = (t) => (100 * t) / DUR + "%";
   /* Any timecode the agent writes in plain text becomes a control that moves the monitor. */
@@ -72,10 +73,11 @@
   const OFF = "Open this page with lavish-axi to ask the agent.";
   function ask(text, opts) {
     const L = window.lavish;
-    if (!L || typeof L.queuePrompt !== "function") return false;
+    if (!L || typeof L.queuePrompt !== "function") return OFF;
     L.queuePrompt(text, opts);
-    if (typeof L.sendQueuedPrompts === "function") L.sendQueuedPrompts();
-    return true;
+    if (typeof L.sendQueuedPrompts !== "function") return "Queued. Press Send in lavish-axi.";
+    L.sendQueuedPrompts();
+    return "Sent to the agent.";
   }
 
   /* ---- frames from the overview sheets, used as sprites ---- */
@@ -97,6 +99,7 @@
     el.style.height = S.cellh * k + "px";
     el.style.backgroundSize = S.width * k + "px auto";
     el.style.backgroundPosition = `${-x * k}px ${-y * k}px`;
+    return S.times[nearest];
   }
   document.documentElement.style.setProperty("--ar", S.cellw + "/" + S.cellh);
 
@@ -122,7 +125,8 @@
       ar = S.cellw / S.cellh;
     let w = r.width - 2 * pad;
     if (w / ar > r.height - 2 * pad) w = (r.height - 2 * pad) * ar;
-    sprite(still, st.t, Math.max(40, w));
+    const sample = sprite(still, st.t, Math.max(40, w));
+    $("vnote").textContent = `Video unavailable · overview at ${fmt(sample)}`;
   }
   function noVideo() {
     hasVideo = false;
@@ -136,7 +140,7 @@
     if (hasVideo) {
       if (!o.fromVideo && Math.abs(video.currentTime - st.t) > 0.00001) video.currentTime = st.t;
     } else fitStill();
-    $("clock").textContent = fmt(st.t, 2);
+    $("clock").textContent = fmt(st.t, 3);
     head.style.left = pct(st.t);
     if (!o.quiet) save();
   }
@@ -245,7 +249,7 @@
       .forEach((im) => {
         im.hidden = +im.dataset.look !== i;
       });
-    $("look-range").textContent = `${fmt(c.start, 1)} – ${fmt(c.end, 1)}`;
+    $("look-range").textContent = `${fmt(c.start)} – ${fmt(c.end)}`;
     $("look-find").innerHTML = rich(c.caption);
     $("look").hidden = false;
     seek(c.start, { quiet: true });
@@ -275,7 +279,7 @@
       return l.items
         .map(
           (s) =>
-            `<div class="sg ${s.kind ? "t" + (order.indexOf(s.kind) % 3) : "tq"}" style="left:${pct(s.start)};width:calc(${pct(s.end - s.start)} - 1px)" title="${esc((s.name || "Unnamed") + ", " + fmt(s.start) + " to " + fmt(s.end))}">${esc(s.name || "")}</div>`,
+            `<div class="sg ${s.kind ? "t" + (order.indexOf(s.kind) % 3) : "tq"}" style="left:${pct(s.start)};width:${s.name ? `calc(${pct(s.end - s.start)} - 1px)` : pct(s.end - s.start)}" title="${esc((s.name || "Unnamed") + ", " + fmt(s.start) + " to " + fmt(s.end))}">${esc(s.name || "")}</div>`,
         )
         .join("");
     },
@@ -378,8 +382,8 @@
     if (s) {
       selEl.style.left = pct(s[0]);
       selEl.style.width = pct(s[1] - s[0]);
-      $("sel-range").textContent = `${fmt(s[0], 1)} – ${fmt(s[1], 1)}`;
-      $("sel-len").textContent = (s[1] - s[0]).toFixed(1) + " s";
+      $("sel-range").textContent = `${fmt(s[0])} – ${fmt(s[1])}`;
+      $("sel-len").textContent = +(s[1] - s[0]).toFixed(3) + " s";
     }
     $("sel-loop").setAttribute("aria-pressed", !!(s && st.loop));
   }
@@ -398,9 +402,17 @@
     ghost.style.display = "block";
     ghost.style.left = x + "px";
     thumb.style.display = "block";
-    sprite($("thumb-sp"), t, W);
+    const sample = sprite($("thumb-sp"), t, W);
     thumb.style.left = Math.max(g, Math.min(g + r.width - W, g + x - W / 2)) + "px";
-    $("thumb-t").textContent = fmt(t, 1);
+    const labels = D.lanes
+      .filter((l) => l.type === "segments")
+      .map((l) => {
+        const item = l.items.find((s) => s.start <= t && t < s.end);
+        return item?.name ? `${l.label}: ${item.name}` : null;
+      })
+      .filter(Boolean);
+    over.title = labels.join(" · ");
+    $("thumb-t").textContent = [`${fmt(t)} · preview ${fmt(sample)}`, ...labels].join("\n");
     if (drag && (drag.on || Math.abs(ev.clientX - drag.x) > 3)) {
       drag.on = true;
       st.sel = [Math.min(drag.t, t), Math.max(drag.t, t)];
@@ -471,21 +483,21 @@
   });
   $("sel-look").addEventListener("click", () => {
     const [a, z] = st.sel;
-    const ok = ask(
-      `Look closer at ${fmt(a, 1)} to ${fmt(z, 1)}: read that moment frame by frame and add what you find to the board.`,
+    const status = ask(
+      `Look closer at ${fmt(a)} to ${fmt(z)}: read that moment frame by frame and add what you find to the board.`,
       {
         tag: "reav-look-closer",
-        queueKey: `closer-${a.toFixed(1)}-${z.toFixed(1)}`,
-        text: `Look closer ${fmt(a, 1)} to ${fmt(z, 1)}`,
+        queueKey: `closer-${a}-${z}`,
+        text: `Look closer ${fmt(a)} to ${fmt(z)}`,
         element: body,
         data: { start: a, end: z },
       },
     );
-    if (ok) {
+    if (status !== OFF) {
       st.loop = false;
       pause();
     }
-    $("selection-status").textContent = ok ? "Sent to the agent." : OFF;
+    $("selection-status").textContent = status;
     save();
   });
 
@@ -530,8 +542,8 @@
       ${c.why ? `<p class="why">${rich(c.why)}</p>` : ""}
       <p><span class="eyebrow">Evidence</span>${rich(c.evidence)}</p>
       ${c.check ? `<p><span class="eyebrow">Re-checked</span>${rich(c.check)}</p>` : ""}
-      ${(c.frames || []).length ? `<div class="frames">${c.frames.map((t) => `<button type="button" class="frame" data-t="${t}"><span class="sp" data-at="${t}"></span><span class="mono">${fmt(t)}</span></button>`).join("")}</div>` : ""}
-      <div class="where">${c.spans.map(([a, z]) => `<button type="button" class="tc" data-span="${a},${z}">${fmt(a, z - a < 3 ? 1 : 0)}–${fmt(z, z - a < 3 ? 1 : 0)}</button>`).join("")}</div>
+      ${(c.frames || []).length ? `<div class="frames">${c.frames.map((t) => `<button type="button" class="frame" data-t="${t}"><span class="sp" data-at="${t}"></span><span class="mono">${fmt(t)}</span><small></small></button>`).join("")}</div>` : ""}
+      <div class="where">${c.spans.map(([a, z]) => `<button type="button" class="tc" data-span="${a},${z}">${fmt(a)}–${fmt(z)}</button>`).join("")}</div>
       <div class="row"><button type="button" class="btn" data-play="${esc(c.id)}">Play this</button><button type="button" class="btn quiet" data-recheck="${esc(c.id)}">Re-check</button><span class="status" id="s-${esc(c.id)}"></span></div>
     </div>
   </li>`,
@@ -560,7 +572,10 @@
     if (!on) return;
     const n = Math.min(3, on.children.length),
       w = Math.floor((on.clientWidth - 6 * (n - 1)) / n);
-    on.querySelectorAll(".sp").forEach((sp) => sprite(sp, +sp.dataset.at, Math.max(40, w)));
+    on.querySelectorAll(".sp").forEach((sp) => {
+      const sample = sprite(sp, +sp.dataset.at, Math.max(40, w));
+      sp.parentElement.querySelector("small").textContent = `Preview ${fmt(sample)}`;
+    });
   }
   function showClaim(id, o = {}) {
     const c = claims.find((c) => c.id === id);
@@ -618,14 +633,12 @@
           element: $("c-" + c.id),
           data: { claim: c.id, spans: c.spans },
         },
-      )
-        ? "Sent to the agent."
-        : OFF;
+      );
     }
   });
 
   function schedule(title, rows, first, second) {
-    return `<details><summary>${title}</summary><table><thead><tr><th>Time</th><th>${first}</th><th>${second}</th></tr></thead><tbody>${rows.map((s) => `<tr><td><button class="tc" data-span="${s.start},${s.end}">${fmt(s.start, 1)}–<br>${fmt(s.end, 1)}</button></td><td>${rich(s[first])}</td><td>${rich(s[second])}</td></tr>`).join("")}</tbody></table></details>`;
+    return `<details><summary>${title}</summary><table><thead><tr><th>Time</th><th>${first}</th><th>${second}</th></tr></thead><tbody>${rows.map((s) => `<tr><td><button class="tc" data-span="${s.start},${s.end}">${fmt(s.start)}–<br>${fmt(s.end)}</button></td><td>${rich(s[first])}</td><td>${rich(s[second])}</td></tr>`).join("")}</tbody></table></details>`;
   }
   /* Recipe: three tiers, then the form that asks for a plan of your own. */
   const tiers = D.recipe || [];
@@ -677,9 +690,7 @@
         element: e.currentTarget,
         data: { subject, tier, keep },
       },
-    )
-      ? "Sent. Your plan opens in a new tab here."
-      : OFF;
+    );
   });
 
   /* Evidence: closer looks, what stayed unknown, and how to read the labels. */
@@ -696,7 +707,7 @@
     $("pane-evidence").innerHTML =
       `<h2>Closer looks</h2>` +
       (L.length
-        ? `<ul class="looks">${L.map((c, i) => `<li><button type="button" class="look-row" data-look="${i}" aria-current="${st.look === i}"><span class="mono">${fmt(c.start, 1)} – ${fmt(c.end, 1)}</span><span class="txt">${esc(c.caption)}</span></button></li>`).join("")}</ul>`
+        ? `<ul class="looks">${L.map((c, i) => `<li><button type="button" class="look-row" data-look="${i}" aria-current="${st.look === i}"><span class="mono">${fmt(c.start)} – ${fmt(c.end)}</span><span class="txt">${esc(c.caption)}</span></button></li>`).join("")}</ul>`
         : `<p class="none">None yet. Drag across a moment on the timeline and press Look closer.</p>`) +
       `<h2>What I could not tell</h2><ul class="plain">${(D.unknowns || []).map((u) => `<li>${rich(u)}</li>`).join("")}</ul>` +
       `<h2>How to read the labels</h2><dl class="legend">${Object.keys(tally)
@@ -705,7 +716,7 @@
       `<h2>Audit</h2><p class="lede">${Object.entries(D.audit)
         .map(([key, n]) => `${key}: ${n}`)
         .join(" · ")}</p>` +
-      `<details><summary>Supported claims</summary><ul class="plain">${D.citations.map((c) => `<li>${esc(c.id)} · ${esc(c.kind)} · ${esc(c.confidence)} confidence<br>${rich(c.title)}<br>${c.spans.map(([a, z]) => `<button class="tc" data-span="${a},${z}">${fmt(a, 2)}–${fmt(z, 2)}</button>`).join(" ")}<br>${c.paths.map(esc).join(", ")}</li>`).join("")}</ul></details>` +
+      `<details><summary>Supported claims</summary><ul class="plain">${D.citations.map((c) => `<li>${esc(c.id)} · ${esc(c.kind)} · ${esc(c.confidence)} confidence<br>${rich(c.title)}<br>${c.spans.map(([a, z]) => `<button class="tc" data-span="${a},${z}">${fmt(a)}–${fmt(z)}</button>`).join(" ")}<br>${c.paths.map(esc).join(", ")}</li>`).join("")}</ul></details>` +
       (D.rechecks.length
         ? `<details><summary>Re-checks</summary>${D.rechecks.map((r) => `<p>${esc(r.claim)} · ${rich(r.note)}</p>`).join("")}</details>`
         : "") +

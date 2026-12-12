@@ -97,6 +97,7 @@ def ledger(root, duration):
             fields(c, "claim", "id audit")
             check(c, root, duration)
             require(c["id"] not in claims, "id", "duplicate claim")
+            c.pop("check", None)  # Only board rechecks can supply a review note.
             claims[c["id"]] = c
         except (ValueError, KeyError, TypeError) as exc:
             raise ValueError(f"claims.jsonl row {i}: {exc}") from exc

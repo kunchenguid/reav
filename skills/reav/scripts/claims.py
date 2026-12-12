@@ -37,7 +37,9 @@ def check(c, root, duration):
     for t in c["frames"]:
         if type(t) not in (float, int) or not any(x <= t < y for x, y in c["spans"]):
             raise ValueError("Frame outside cited spans")
-    for name in c["paths"]:
+    for i, name in enumerate(c["paths"]):
+        if not isinstance(name, str) or not name or "\0" in name:
+            raise ValueError(f"paths[{i}]: expected a relative evidence path")
         file = root / name
         if c["kind"] != "inferred" and file == root / "measures/motion.json":
             raise ValueError("Camera motion is inferred, never measured")
@@ -47,7 +49,7 @@ def check(c, root, duration):
             or name.split("/")[0] not in ("sheets", "frames", "measures")
             or ".." in name.split("/")
         ):
-            raise ValueError("Invalid evidence path")
+            raise ValueError(f"paths[{i}]: invalid evidence path")
 
 
 def claims():

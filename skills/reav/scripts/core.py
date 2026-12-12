@@ -66,8 +66,12 @@ def open_folder(folder):
     if folder.is_symlink() or any(x.is_symlink() for x in folder.rglob("*")):
         raise ValueError("Expected an evidence directory without links")
     m = load(folder / "manifest.json")
-    if m["schema"] != "reav/1" or Path(m["facts"]["media"]).parent != Path("media"):
+    if not isinstance(m, dict) or m.get("schema") != "reav/1":
         raise ValueError("Not a reav evidence folder")
+    facts = m.get("facts")
+    media = facts.get("media") if isinstance(facts, dict) else None
+    if not isinstance(media, str) or "\0" in media or Path(media).parent != Path("media"):
+        raise ValueError("facts.media: expected a relative path under media/")
     return m
 
 
