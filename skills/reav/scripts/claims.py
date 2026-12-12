@@ -103,13 +103,27 @@ def append_claims(root, duration, prepare):
 
 def claims():
     p = parser()
-    p.add_argument("action", choices=["add", "check", "list", "get"])
+    p.add_argument("action", choices=["add", "check", "list", "get", "audit"])
     p.add_argument("id", nargs="?")
     args = p.parse_args()
     if (args.action == "get") != (args.id is not None):
         p.error("Supply one id for get only")
     root = args.folder
-    duration = open_folder(root)["facts"]["duration"]
+    manifest = open_folder(root)
+    duration = manifest["facts"]["duration"]
+    if args.action == "audit":
+        # Reuse the studio's verdict counts and withdrawal rules without publishing.
+        from board import content
+
+        board = content(root, duration, manifest["sheets"])
+        selected = {c["id"] for c in board["claims"] + board["findings"]}
+        for c in board["citations"]:
+            if c["kind"] == "unknown":
+                if c["id"] in selected:
+                    raise ValueError(f"Move {c['id']} to unknowns")
+            elif c["id"] not in selected:
+                raise ValueError(f"Missing supported finding: {c['id']}")
+        return emit({"labels": board["labels"], "verdicts": board["audit"]})
     if args.action == "add":
         claim = json.load(sys.stdin)
         items = append_claims(root, duration, lambda items, ids: [claim])
