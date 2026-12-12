@@ -142,7 +142,7 @@ def content(root, duration, sheets):
     strings(b, "unknowns")
     rows = ledger(root, duration)
     supported = {k: c for k, c in rows.items() if c["audit"] == "supported"}
-    choices = strings(b, "choices", 3)
+    choices = strings(b, "choices")
     require(len(choices) <= 6, "choices", "expected three to six ranked IDs")
     findings = strings(b, "findings")
     ids = choices + findings
@@ -154,6 +154,16 @@ def content(root, duration, sheets):
         fields(r, f"rechecks[{i}]", "claim note")
         require(r["claim"] in rows, f"rechecks[{i}].claim", "unknown ID")
         rows[r["claim"]]["check"] = r["note"]
+    withdrawn = {r["claim"] for r in b["rechecks"] if r["claim"] not in supported}
+    require(
+        len(choices) + len(withdrawn) >= 3,
+        "choices",
+        "expected three supported IDs unless withdrawn on re-check",
+    )
+    if len(choices) < 3:
+        b["partial"] = (
+            f"Partial update after re-check · Supported choices: {len(choices)}. The usual minimum is three."
+        )
     for i, c in enumerate(timed(b.get("closer"), "closer", duration, "src caption")):
         picture(root, c["src"], f"closer[{i}].src")
     tiers = array(b.get("recipe"), "recipe", 3)
@@ -168,7 +178,16 @@ def content(root, duration, sheets):
         m = b["mine"]
         fields(m, "mine", "subject tier")
         require(m["tier"] in names, "mine.tier", "unknown recipe")
-        keep = strings(m, "keep", 1)
+        keep = strings(m, "keep")
+        if not keep:
+            require(
+                withdrawn,
+                "mine.keep",
+                "expected at least one ranked ID unless withdrawn on re-check",
+            )
+            b["revision"] = (
+                "My version needs revision. A re-check withdrew the last kept choice. These shots are a draft."
+            )
         require(
             set(keep) <= set(choices) and len(set(keep)) == len(keep),
             "mine.keep",
@@ -207,7 +226,7 @@ def lanes(root, manifest, board, duration):
         result.append(
             {
                 "type": "segments",
-                "label": "My version",
+                "label": "Draft" if board.get("revision") else "My version",
                 "cls": "mine",
                 "items": board["mine"]["shots"],
             }
@@ -422,6 +441,8 @@ def markdown(d):
             out.extend(["Frames: " + ", ".join(map(tc, c["frames"])), ""])
 
     heading("Choices")
+    if "partial" in d:
+        out.extend([d["partial"], ""])
     for i, c in enumerate(d["claims"], 1):
         out.append(f"### {i}. {md(c['lens'])}")
         out.append("")
@@ -459,7 +480,11 @@ def markdown(d):
     if "mine" in d:
         m = d["mine"]
         heading("My version")
-        out.append(md(f"{m['subject']} · {m['tier']} · Keep: {', '.join(m['keep'])}"))
+        if "revision" in d:
+            out.extend([d["revision"], ""])
+        out.append(
+            md(f"{m['subject']} · {m['tier']} · Keep: {', '.join(m['keep']) or 'none'}")
+        )
         table(
             "My shots",
             ["Time", "Shot", "Slot"],

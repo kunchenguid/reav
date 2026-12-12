@@ -126,3 +126,28 @@ with tempfile.TemporaryDirectory() as temp:
     data["shot_list"][0]["end"] = 0
     run(root, data, "shot_list[0].end")
     assert good == [p.read_bytes() for p in outputs]
+
+    # A re-check may leave fewer than three choices and invalidate the whole plan.
+    data["shot_list"][0]["end"] = 44
+    data["choices"] = ["run", "palette"]
+    run(root, data, "choices")
+    data["mine"] = {
+        "subject": "A day at the bakery",
+        "tier": data["recipe"][0]["name"],
+        "keep": [],
+        "shots": [
+            {"start": 7, "end": 44, "name": "Morning", "slot": "Pan past the ovens."}
+        ],
+    }
+    run(root, dict(data, choices=["run", "palette", "stop"]), "keep")
+    data["rechecks"] = [
+        {"claim": "take", "note": "The overview cannot rule out hidden cuts."}
+    ]
+    run(root, data)
+    report = (root / "teardown.md").read_text(encoding="utf8")
+    assert "Partial update" in report and "My version needs revision" in report
+    assert (
+        "Side view" in report
+        and "Distinct locations" in report
+        and "One take" not in report
+    )

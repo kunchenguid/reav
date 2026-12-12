@@ -23,6 +23,8 @@ Fetch starts `board.json` at `{}` (unwritten). Replace with the filled starter i
 - `closer`: `{start,end,src,caption}` entries; src is a kept picture path. `rechecks`: `{claim,note}` entries by ID.
 - Optional `mine`: `{subject,tier,keep,shots}`. Subject is text, tier a recipe name, keep an array of choices' IDs, shots an array of `{start,end,name,slot}` where slot describes the original footage to shoot for that time range.
 
+After a withdrawal only: retain the audited row and its `rechecks` entry, but remove its ID from choices, findings and `mine.keep`. Each distinct re-checked ID now contradicted or not shown can account for one missing ranked choice below three. If no kept ID remains, use `keep: []` and retain the shots as a draft needing revision. Both outputs mark these exceptions; first drafts still require three to six choices and at least one kept choice for a plan.
+
 ## Kept files
 
 - `manifest.json`: schema, id (first 16 hex digits of media SHA-256), sha256, source (local basename or URL without query except YouTube ID), versions and `facts` (title, credit/uploader, license as stated, duration, average fps, rotated native width and height, rotation-aware display aspect including sample aspect, media path, video_index, audio present). Credit and license may be null. Default cleanup only removes `media/video.*`. Full cleanup uses `.reav-files`, an append-only list of generated paths, and refuses unregistered files or links. Use its existence, not the path alone, to decide whether playback works.

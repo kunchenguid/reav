@@ -550,7 +550,7 @@
       )
       .join("") +
     "</ol>";
-  const intro = `${D.summary ? `<p class="thesis">${rich(D.summary)}</p>` : ""}<p class="lede">${D.claims.length} choices define this video, strongest first. Pick one to see where it happens.</p>`;
+  const intro = `${D.summary ? `<p class="thesis">${rich(D.summary)}</p>` : ""}<p class="lede">${D.partial ? esc(D.partial) : `${D.claims.length} choices define this video, strongest first. Pick one to see where it happens.`}</p>`;
 
   const groups = new Map();
   for (const c of D.findings) {
@@ -648,7 +648,7 @@
   <div id="tier"></div>
   ${schedule("Beat sheet", D.beat_sheet, "beat", "action")}
   ${schedule("Shot list", D.shot_list, "shot", "setup")}
-  <form id="mine-form" data-lavish-question="plan-mine">
+  <form id="mine-form" data-lavish-question="plan-mine" ${D.claims.length ? "" : "hidden"}>
     <h2>Plan my version</h2>
     <div class="field"><label for="subject">What is your video about?</label><input type="text" id="subject" name="subject" placeholder="A day at my bakery" autocomplete="off"></div>
     <div class="keep"><span class="eyebrow">Keep these choices</span>${D.claims.map((c) => `<label class="check"><input type="checkbox" name="keep" value="${esc(c.id)}"><span>${esc(c.title)}</span></label>`).join("")}</div>
@@ -733,7 +733,7 @@
   /* My version: the answer to the plan form, laid against the original's structure. */
   if (D.mine) {
     $("pane-mine").innerHTML =
-      `<p class="lede">${rich(D.mine.subject)} · ${esc(D.mine.tier)} · Keep: ${D.mine.keep.map(esc).join(", ")}</p><ol class="shots">${D.mine.shots.map((s) => `<li><span class="slot mono"><button type="button" class="tc" data-span="${s.start},${s.end}">${fmt(s.start)}–${fmt(s.end)}</button><small>${rich(s.name)}</small></span><span>${rich(s.slot)}</span></li>`).join("")}</ol>`;
+      `${D.revision ? `<p class="thesis">${esc(D.revision)}</p>` : ""}<p class="lede">${rich(D.mine.subject)} · ${esc(D.mine.tier)} · Keep: ${D.mine.keep.map(esc).join(", ") || "none"}</p><ol class="shots">${D.mine.shots.map((s) => `<li><span class="slot mono"><button type="button" class="tc" data-span="${s.start},${s.end}">${fmt(s.start)}–${fmt(s.end)}</button><small>${rich(s.name)}</small></span><span>${rich(s.slot)}</span></li>`).join("")}</ol>`;
   }
 
   document.addEventListener("click", (e) => {
