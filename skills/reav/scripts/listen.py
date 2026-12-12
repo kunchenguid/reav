@@ -222,7 +222,7 @@ def fetch_rows(args, root, manifest, key, categories, path):
     return rows
 
 
-def make_claims(rows, mode, path, ids, items):
+def make_claims(rows, mode, path, ids, items, matched):
     added = []
     for row in rows:
         n = len(added) + 1
@@ -242,14 +242,19 @@ def make_claims(rows, mode, path, ids, items):
             "paths": [f"measures/{path.name}"],
             "confidence": "low",
         }
-        if not any(
-            c["paths"] == claim["paths"]
-            and c["spans"] == claim["spans"]
-            and c["title"] == claim["title"]
-            and c["evidence"] == claim["evidence"]
-            for c in items
-        ):
+        for c in items + added:
+            if (
+                claim["paths"][0] in c["paths"]
+                and c["kind"] == claim["kind"]
+                and c["spans"] == claim["spans"]
+                and c["title"] == claim["title"]
+                and c["evidence"] == claim["evidence"]
+            ):
+                matched.add(c["id"])
+                break
+        else:
             added.append(claim)
+            matched.add(claim["id"])
     return added
 
 
@@ -264,21 +269,33 @@ def listen(args):
     path = root / f"measures/listen-{mode}.json"
     categories = SOUND if mode == "audio" else SOUND + [CAMERA]
     unknown = set(SOUND + [CAMERA])
+    matched = set()
 
     def prepare(items, ids):
         if args.recover:
-            saved = load(path)
-            if (
-                saved["model"] != MODEL
-                or saved["input"] != mode
-                or saved["label"] != LABEL
-            ):
-                raise Failure("Unrecognized saved response.")
-            rows = observations(saved["observations"], categories, duration, None)
+            try:
+                saved = load(path)
+                if (
+                    saved["model"] != MODEL
+                    or saved["input"] != mode
+                    or saved["label"] != LABEL
+                ):
+                    raise Failure("Unrecognized saved response.")
+                rows = observations(saved["observations"], categories, duration, None)
+            except (
+                OSError,
+                ValueError,
+                LookupError,
+                TypeError,
+                RecursionError,
+            ) as error:
+                raise Failure(
+                    "Cannot read saved response. Check the original evidence file; no request sent."
+                ) from error
         else:
             rows = fetch_rows(args, root, manifest, key, categories, path)
         unknown.difference_update(r["category"] for r in rows)
-        return make_claims(rows, mode, path, ids, items)
+        return make_claims(rows, mode, path, ids, items, matched)
 
     try:
         items = append_claims(root, duration, prepare)
@@ -290,7 +307,7 @@ def listen(args):
         raise
     result = {
         "label": LABEL,
-        "claims": [c["id"] for c in items if c["paths"] == [f"measures/{path.name}"]],
+        "claims": [c["id"] for c in items if c["id"] in matched],
         "path": f"measures/{path.name}",
         "unknown": sorted(unknown),
     }
