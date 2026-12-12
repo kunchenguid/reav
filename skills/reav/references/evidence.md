@@ -18,6 +18,8 @@ Required: unique ASCII id starting with a letter then letters, digits, `_` or `-
 
 If the response was saved but writing claims failed, fix ledger access or validation first. Use `uv run "$S/listen.py" "$E" --recover audio` (or `--recover youtube`) to complete missing claims locally, without a key or a new transfer. Keep existing hosted evidence and citations intact. Do not manually edit the ledger during a transfer. A motion-only result still leaves sound character unknown.
 
+For callers that hide stderr, audio-only exit codes distinguish local extraction (20), bad request (21), authorization (22), size or media type (23), quota/rate limit (24), other HTTP refusal (25), blocked/incomplete response (26), connection (27), and unusable observations (28). Other failures exit 1. No failure authorizes another transfer.
+
 ## Board input
 
 Fetch starts `board.json` at `{}` (unwritten). Replace with the filled starter in `assets/board.json`. The ledger owns every claim: resolve IDs against it, don't duplicate claim prose. All fields below are required unless noted. Arrays preserve order.

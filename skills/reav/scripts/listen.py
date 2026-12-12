@@ -34,7 +34,9 @@ images. Omit uncertain or absent categories. No transcript, links or markup."""
 
 
 class Failure(Exception):
-    pass
+    def __init__(self, message, status=1):
+        super().__init__(message)
+        self.status = status
 
 
 def credential():
@@ -113,7 +115,7 @@ def audio(root, manifest):
         raise Failure("Cannot extract complete audio within the inline limit.")
     return {
         "inlineData": {
-            "mimeType": "audio/mpeg",
+            "mimeType": "audio/mp3",
             "data": base64.b64encode(result.stdout).decode("ascii"),
         }
     }
@@ -157,10 +159,15 @@ def generate(key, part, categories):
         )
         response = conn.getresponse()
         if response.status != 200:
-            raise Failure(f"Gemini refused the request (HTTP {response.status}).")
+            raise Failure(
+                f"Gemini refused the request (HTTP {response.status}).",
+                {400: 21, 401: 22, 403: 22, 413: 23, 415: 23, 429: 24}.get(
+                    response.status, 25
+                ),
+            )
         candidate = json.loads(response.read(1_000_000)).get("candidates", [None])[0]
     if not candidate or candidate.get("finishReason") != "STOP":
-        raise Failure("Gemini blocked or did not finish the request.")
+        raise Failure("Gemini blocked or did not finish the request.", 26)
     text = "".join(
         p["text"] for p in candidate["content"]["parts"] if not p.get("thought")
     )
@@ -169,7 +176,7 @@ def generate(key, part, categories):
 
 def observations(rows, categories, duration, key):
     if not isinstance(rows, list) or not 1 <= len(rows) <= 10:
-        raise Failure("Gemini returned no usable observations.")
+        raise Failure("Gemini returned no usable observations.", 28)
     for row in rows:
         start, end = row["start"], row["end"]
         text = row["observation"]
@@ -186,7 +193,7 @@ def observations(rows, categories, duration, key):
             or type(end) not in (int, float)
             or not 0 <= start < end <= duration
         ):
-            raise Failure("Invalid Gemini observation or interval.")
+            raise Failure("Invalid Gemini observation or interval.", 28)
     return rows
 
 
@@ -196,7 +203,15 @@ def fetch_rows(args, root, manifest, key, categories, path):
             "Response already saved. Use --recover to check or complete its claims locally."
         )
     if args.agree_audio:
-        part = audio(root, manifest)
+        try:
+            part = audio(root, manifest)
+        except (Failure, OSError) as error:
+            raise Failure(
+                str(error)
+                if isinstance(error, Failure)
+                else "Check local media and ffmpeg availability.",
+                20,
+            ) from error
     else:
         link = args.agree_public_youtube
         if (
@@ -207,9 +222,23 @@ def fetch_rows(args, root, manifest, key, categories, path):
         ):
             raise Failure("Expected the matching canonical public YouTube URL.")
         part = {"fileData": {"fileUri": link}}
-    rows = observations(
-        generate(key, part, categories), categories, manifest["facts"]["duration"], key
-    )
+    try:
+        rows = observations(
+            generate(key, part, categories),
+            categories,
+            manifest["facts"]["duration"],
+            key,
+        )
+    except (OSError, http.client.HTTPException) as error:
+        raise Failure("Gemini connection failed.", 27) from error
+    except (
+        ValueError,
+        LookupError,
+        TypeError,
+        AttributeError,
+        RecursionError,
+    ) as error:
+        raise Failure("Unusable Gemini response.", 28) from error
     save_measure(
         path,
         {
@@ -338,7 +367,12 @@ if __name__ == "__main__":
     try:
         listen(args)
     except Failure as error:
-        sys.exit(f"{error} No new claims; sound character unknown for this request.")
+        print(
+            f"{error} No new claims; sound character unknown for this request.",
+            file=sys.stderr,
+        )
+        # A protected caller may receive only the exit status, never stderr.
+        sys.exit(error.status if args.agree_audio else 1)
     except (
         OSError,
         http.client.HTTPException,
