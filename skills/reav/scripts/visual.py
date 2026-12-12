@@ -34,7 +34,8 @@ def scenes(root, f):
         cuts = tuple(t for t, s in scores if s >= level and 0 < t < f["duration"])
         groups.setdefault(cuts, []).append(level)
     cuts, stable = max(
-        ((k, v) for k, v in groups.items() if k or len(groups) == 1),
+        ((k, v) for k, v in groups.items() if k and len(v) >= 2),
+        default=((), groups.get((), [])),
         key=lambda pair: (len(pair[1]), pair[1][-1]),
     )
     chosen = set(cuts)
@@ -57,7 +58,7 @@ def scenes(root, f):
     }
 
 
-def repeats(images):
+def repeats(images, duration):
     x = images[::4].reshape(-1, 1344).astype("float32")
     x -= x.mean(1, keepdims=True)
     x /= np.linalg.norm(x, axis=1, keepdims=True) + 1e-6
@@ -73,7 +74,11 @@ def repeats(images):
     for lag in sorted(range(5, n - min(20, n // 3)), key=lambda k: -means[k])[:6]:
         matched = (x[:-lag] * x[lag:]).sum(1) > 0.85
         edges = np.flatnonzero(np.diff(np.r_[False, matched, False])).tolist()
-        stretches = [[a, b] for a, b in zip(edges[::2], edges[1::2]) if b - a >= 3]
+        stretches = [
+            [a, min(b, duration - lag)]
+            for a, b in zip(edges[::2], edges[1::2])
+            if b - a >= 3
+        ]
         result.append(
             {
                 "lag": lag,
@@ -131,6 +136,10 @@ def colours(root, f):
             for _, j in sorted(image.getcolors(), reverse=True)
         ]
         palettes.append({"start": start, "end": end, "colors": colors})
-    result = {"palette_boundaries": peaks, "palettes": palettes, "repeats": repeats(a)}
+    result = {
+        "palette_boundaries": peaks,
+        "palettes": palettes,
+        "repeats": repeats(a, f["duration"]),
+    }
     save(root / "visual.json", result)
     return result

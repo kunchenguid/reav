@@ -29,18 +29,21 @@ Write five to eight competing or complementary guesses. For each, predict what s
 
 ```sh
 uv run "$S/query.py" "$E" shots 50 60
+uv run "$S/look.py" "$E" shots 50 60
 uv run "$S/look.py" "$E" sheet 50 60 --step 0.25
 uv run "$S/look.py" "$E" strip 55.5 57
 uv run "$S/look.py" "$E" frame 56.25
 uv run "$S/look.py" "$E" frame 56.25 --crop 20 30 240 180
 ```
 
-Open the returned pictures. Strips show every decoded frame (maximum 30 s per call); frame takes the first frame at or after the time. Crop is x, y, width, height in displayed pixels from top left. Query also accepts scores, colour, repeats, audio, captions and chapters. Each reply fits 32 KiB; narrow the range on overflow. Reuse this evidence for follow-ups; don't fetch or measure again.
+Open the returned pictures. `shots` shows one frame per intersecting measured shot (up to 240 per request); `sheet` takes up to 2,400 samples. Strips show every decoded frame (maximum 30 s per call); frame takes the first frame at or after the time. Crop is x, y, width, height in rotated native pixels before aspect correction from top left. Query also accepts scores, colour, repeats, audio, captions and chapters. Each reply fits 32 KiB; narrow the range on overflow. Reuse this evidence for follow-ups; don't fetch or measure again.
 
 ## Leave a usable teardown
 
-Read [the evidence contract](references/evidence.md). Add one JSON object per claim to `claims.jsonl` using `uv run "$S/claims.py" "$E" add` with JSON on stdin. Separate **measured** results from **seen** observations, **inferred** explanations and **unknown** details. Reopen each citation with only the claim in view. Mark `audit` supported, contradicted or not shown in the ledger. Run `uv run "$S/claims.py" "$E" check`. Don't promote unsupported guesses. An audio curve doesn't identify an instrument or a feeling. Always compare cuts on beats with the reported chance baseline.
+Read [the evidence contract](references/evidence.md). Add one JSON object per claim to `claims.jsonl` using `uv run "$S/claims.py" "$E" add` with JSON on stdin. Separate **measured** results from **seen** observations, **inferred** explanations and **unknown** details. Use `uv run "$S/claims.py" "$E" get C1` (substitute the ID) and reopen each citation with only that claim in view. Mark `audit` supported, contradicted or not shown in the ledger. Run `uv run "$S/claims.py" "$E" check`. Don't promote unsupported guesses. An audio curve doesn't identify an instrument or a feeling. Always compare cuts on beats with the reported chance baseline.
 
 Fill `board.json` as data, not markup, using [the starter](assets/board.json). Write `teardown.md` as the readable result. Include source and coverage, a one-sentence thesis, three to six ranked choices with timecodes and why they matter, and a section timeline. Cover edit rhythm, camera and staging, colour and light, sound and music, type and graphics, writing and structure. Give a beat sheet and shot list, then a recipe with kit, time and steps for phone/free tools, creator kit and estimated original production. Teach technique with new material, never copy protected footage, brands or music. End with unknowns, the claims table, audit tally and what remains unresolved. Return paths and a short answer.
 
 Only on request, preview `uv run "$S/clean.py" "$E"` then add `--confirm` to delete the managed media copy. This disables new close looks. It does not remove pictures, captions or other sensitive evidence.
+
+Only when the user explicitly requests deletion of **all** evidence, run `uv run "$S/clean.py" "$E" --folder-preview`. Verify the path, then use `--remove-folder ID` with that preview ID. This also deletes writing and claims. If cleanup refuses unexpected contents, stop; never force removal.

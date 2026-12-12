@@ -27,7 +27,7 @@ def rhythm(onsets):
         range(round(period)),
         key=lambda i: x[(grid[grid + i < len(x)] + i).astype(int)].mean(),
     )
-    return round(7200 / lag, 2), [
+    return round(7200 / period, 2), [
         round(i / 120, 4) for i in np.arange(phase, len(x), period)
     ]
 

@@ -6,13 +6,17 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from core import ff, run, save
+from core import ff, register, run, save
 
 
-def extract(root, f, start, end, step=None, frame=False, crop=None, overview=False):
+def extract(
+    root, f, start, end, step=None, frame=False, crop=None, overview=False, shots=None
+):
     media = root / f["media"]
     stream = ["-map", f"0:{f['video_index']}"]
     name = "overview" if overview else f"{start}-{end}-{step or 'strip'}"
+    if shots is not None:
+        name = f"{start}-{end}-shots"
     if frame:
         name = (
             f"frames/{start}"
@@ -23,8 +27,6 @@ def extract(root, f, start, end, step=None, frame=False, crop=None, overview=Fal
             ff(
                 media,
                 *stream,
-                "-ss",
-                str(start),
                 "-frames:v",
                 "1",
                 "-f",
@@ -32,6 +34,7 @@ def extract(root, f, start, end, step=None, frame=False, crop=None, overview=Fal
                 "-vcodec",
                 "png",
                 "-",
+                start=start,
             )
         )
         if not raw:
@@ -50,9 +53,11 @@ def extract(root, f, start, end, step=None, frame=False, crop=None, overview=Fal
                 raise ValueError("Crop outside frame")
             image = image.crop((x, y, x + w, y + h))
         image.save(root / name)
+        register(root, [name])
         return {"files": [name], "size": image.size}
     cw = 188
-    ch = min(1500, max(1, round(cw * f["height"] / f["width"])))
+    w, h = map(int, f["aspect"].split(":"))
+    ch = min(1500, max(1, round(cw * h / w)))
     pad = 4
     lab = 20
     cols = 8
@@ -63,6 +68,13 @@ def extract(root, f, start, end, step=None, frame=False, crop=None, overview=Fal
     times = []
     font = ImageFont.load_default(size=14)
     select = f"gte(t,{start})*lt(t,{end})"
+    if shots is not None:
+        # Count crossings rather than sampling by interval, including one-frame shots.
+        select += (
+            "*(isnan(prev_selected_t)"
+            + "".join(f"+gte(t,{t})*lt(prev_selected_t,{t})" for t in shots[1:])
+            + ")"
+        )
     if step:
         select += f"*(isnan(prev_selected_t)+gt(floor((t-{start})/{step}),floor((prev_selected_t-{start})/{step})))"
     with tempfile.TemporaryDirectory() as temp:
@@ -72,8 +84,6 @@ def extract(root, f, start, end, step=None, frame=False, crop=None, overview=Fal
             *stream,
             "-v",
             "info",
-            "-t",
-            str(end),
             "-vf",
             f"select='{select}',scale={cw}:{ch},showinfo",
             "-fps_mode",
@@ -81,12 +91,19 @@ def extract(root, f, start, end, step=None, frame=False, crop=None, overview=Fal
             "-q:v",
             "2",
             pattern,
+            start=start,
+            end=end,
         )
         log = subprocess.run(cmd, check=True, capture_output=True).stderr
         times = [
             float(t)
             for t in re.findall(rb"Parsed_showinfo_[^\n]+?pts_time:\s*([\d.e+-]+)", log)
         ]
+        if shots is not None and (
+            len(times) != len(shots)
+            or not all(a <= t < b for a, t, b in zip(shots, times, [*shots[1:], end]))
+        ):
+            raise ValueError("No sample for one or more shots; expand the time range")
         if not times:
             raise ValueError("No frames in range")
         for offset in range(0, len(times), per):
@@ -123,4 +140,5 @@ def extract(root, f, start, end, step=None, frame=False, crop=None, overview=Fal
         "lab": lab,
     }
     save(root / f"sheets/{name}.json", result)
+    register(root, [*files, f"sheets/{name}.json"])
     return result

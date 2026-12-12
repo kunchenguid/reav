@@ -6,6 +6,15 @@ import sys
 from pathlib import Path
 
 
+def brief(facts):
+    return {
+        k: v[:256] + "… [full text in manifest.json]"
+        if isinstance(v, str) and len(v) > 256
+        else v
+        for k, v in facts.items()
+    }
+
+
 def emit(value):
     raw = json.dumps(value, ensure_ascii=False, allow_nan=False).encode()
     if len(raw) > 32767:
@@ -67,7 +76,10 @@ def interval(a, b, d):
         raise ValueError(f"Expected 0 <= start < end <= {d} seconds")
 
 
-def ff(media, *args):
+def ff(media, *args, start=None, end=None):
+    seek = [] if start is None else ["-ss", str(start), "-copyts", "-start_at_zero"]
+    if end is not None:
+        seek.extend(["-t", str(end - start)])
     return [
         "ffmpeg",
         "-nostdin",
@@ -78,6 +90,7 @@ def ff(media, *args):
         "file,pipe",
         "-format_whitelist",
         "mov,matroska,avi,flv,ogg,mpeg,mpegts,asf,webm,mxf,dv,h264,hevc",
+        *seek,
         "-i",
         str(media.absolute()),
         *args,
@@ -86,3 +99,10 @@ def ff(media, *args):
 
 def run(cmd):
     return subprocess.run(cmd, capture_output=True, check=True).stdout
+
+
+def register(root, paths):
+    # Only record outputs actually written by this skill, never a directory scan.
+    with (root / ".reav-files").open("a", encoding="utf8") as f:
+        for path in paths:
+            f.write(path + "\n")

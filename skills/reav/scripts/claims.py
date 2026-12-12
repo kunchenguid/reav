@@ -10,6 +10,8 @@ from core import emit, interval, main, open_folder, parser
 
 
 def check(c, root, duration):
+    if len(json.dumps(c, ensure_ascii=False).encode()) > 32767:
+        raise ValueError("Split this claim into smaller claims under 32 KiB")
     if not re.fullmatch("[A-Za-z][A-Za-z0-9_-]*", c["id"]):
         raise ValueError("Invalid id")
     if c["kind"] not in ("measured", "seen", "inferred", "unknown"):
@@ -48,8 +50,11 @@ def check(c, root, duration):
 
 def claims():
     p = parser()
-    p.add_argument("action", choices=["add", "check", "list"])
+    p.add_argument("action", choices=["add", "check", "list", "get"])
+    p.add_argument("id", nargs="?")
     args = p.parse_args()
+    if (args.action == "get") != (args.id is not None):
+        p.error("Supply one id for get only")
     root = args.folder
     duration = open_folder(root)["facts"]["duration"]
     path = root / "claims.jsonl"
@@ -63,6 +68,10 @@ def claims():
         if c["id"] in ids:
             raise ValueError("Duplicate id")
         ids.add(c["id"])
+    if args.action == "get":
+        if args.id not in ids:
+            raise ValueError("Unknown claim id")
+        return emit(next(c for c in items if c["id"] == args.id))
     if args.action == "add":
         with path.open("a", encoding="utf8") as file:
             prefix = "\n" if text and not text.endswith("\n") else ""

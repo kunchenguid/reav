@@ -14,16 +14,23 @@ from urllib.parse import urlsplit
 
 import yt_dlp.version
 
-from core import emit, load, main, parser, run, save
+from core import brief, emit, load, main, parser, register, run, save
 
 
 def download(url, d, a):
     cmd = [
         sys.executable,
+        "-I",
         "-m",
         "yt_dlp",
         "--ignore-config",
         "--no-playlist",
+        # --no-playlist alone still expands a collection with no video ID.
+        "--playlist-items",
+        "1:0",
+        "--print",
+        "playlist:collection:%(id)s",
+        "--no-simulate",
         "--max-downloads",
         "1",
         "--ignore-errors",
@@ -61,6 +68,8 @@ def download(url, d, a):
     for attempt in range(2):
         proc = subprocess.run([*cmd, "--", url], check=False, capture_output=True)
         lines = proc.stdout.decode().splitlines()
+        if any(line.startswith("collection:") for line in lines):
+            raise ValueError("Choose one video, not a playlist")
         if len(lines) == 1 and Path(lines[0]).is_file():
             return Path(lines[0]), load(d / "source.info.json")
     raise ValueError(
@@ -156,8 +165,15 @@ def fetch():
         ):
             raise ValueError("Expected a self-contained video file")
         w, h = video["width"], video["height"]
+        sar = video.get("sample_aspect_ratio")
+        aspect = Fraction(w, h) * (
+            Fraction(sar.replace(":", "/"))
+            if sar and sar not in ("N/A", "0:1", "0:0")
+            else 1
+        )
         if any(x.get("rotation", 0) % 180 for x in video.get("side_data_list", [])):
             w, h = h, w
+            aspect = 1 / aspect
         duration = float(data["format"]["duration"])
         fps = float(
             Fraction(
@@ -169,7 +185,7 @@ def fetch():
         if duration <= 0 or fps <= 0:
             raise ValueError("Missing duration or frame rate")
         root = d / "result"
-        root.mkdir()
+        root.mkdir(mode=0o700)
         for name in ["media", "measures", "frames", "sheets"]:
             (root / name).mkdir()
         ext = src.suffix.lower()
@@ -186,7 +202,7 @@ def fetch():
             "fps": fps,
             "width": w,
             "height": h,
-            "aspect": str(Fraction(w, h)).replace("/", ":"),
+            "aspect": f"{aspect.numerator}:{aspect.denominator}",
             "media": media,
             "video_index": video["index"],
             "audio": any(s["codec_type"] == "audio" for s in data["streams"]),
@@ -228,10 +244,22 @@ def fetch():
         save(root / "board.json", {})
         for name in ["claims.jsonl", "teardown.md"]:
             (root / name).touch()
+        register(
+            root,
+            [
+                "manifest.json",
+                "measures/captions.json",
+                "measures/chapters.json",
+                "claims.jsonl",
+                "teardown.md",
+                "board.json",
+                media,
+            ],
+        )
         root.rename(out)
         emit(
             {
-                "facts": facts,
+                "facts": brief(facts),
                 "chapters": len(chapters),
                 "captions": len(subs),
                 "timed_segments": sum(bool(s["words"]) for s in subs),

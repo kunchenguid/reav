@@ -4,7 +4,7 @@
 # ///
 import math
 
-from core import emit, load, main, open_folder, parser, save
+from core import brief, emit, load, main, open_folder, parser, register, save
 from pictures import extract
 from sound import audio
 from visual import colours, scenes
@@ -30,6 +30,20 @@ def measure():
             max(1, math.ceil(f["duration"] / 600)),
             overview=True,
         )
+        register(
+            root,
+            [
+                "measures/" + name
+                for name in (
+                    "edits.json",
+                    "shots.json",
+                    "scores.json",
+                    "visual.json",
+                    "barcode.png",
+                    "audio.json",
+                )
+            ],
+        )
         save(root / "manifest.json", m)
     else:
         edits, visual, sound = [
@@ -37,7 +51,7 @@ def measure():
         ]
     emit(
         {
-            "facts": f,
+            "facts": brief(f),
             "frames": edits["frames"],
             "cuts": len(edits["cuts"]),
             "thresholds": edits["thresholds"],
