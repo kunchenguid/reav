@@ -120,6 +120,15 @@ with tempfile.TemporaryDirectory() as temp:
     result = run(root, data)
     assert result["labels"]["seen"] == 3 and result["labels"]["measured"] == 1
     assert result["labels"]["inferred"] == 0 and result["audit"]["not shown"] == 1
+    # The pre-publication audit must account for every supported finding, even
+    # when the missing ID would otherwise still count in the ledger totals.
+    audit = [sys.executable, builder.with_name("claims.py"), root, "audit"]
+    counts = json.loads(subprocess.check_output(audit))
+    assert counts == {"labels": result["labels"], "verdicts": result["audit"]}
+    write(root, "board.json", dict(data, findings=[]))
+    missing = subprocess.run(audit, check=False, text=True, capture_output=True)
+    assert missing.returncode and "repeat" in missing.stderr, missing
+
     outputs = [root / name for name in ["index.html", "teardown.md"]]
     good = [p.read_bytes() for p in outputs]
     run(root, dict(data, findings=["take"]), "findings[0]")
