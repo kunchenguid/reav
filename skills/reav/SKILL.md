@@ -38,7 +38,7 @@ uv run "$S/listen.py" "$E" --agree-audio
 uv run "$S/listen.py" "$E" --agree-public-youtube "$URL"
 ```
 
-`URL` must match the fetched video's canonical `https://www.youtube.com/watch?v=VIDEO_ID` from the manifest. Compare with the user's source. Never retry, change modes or upload automatically. Read the returned claim IDs and [hosted evidence rules](references/evidence.md#hosted-observations). For no permission, missing key, failure or refusal, say why and put **sound character unknown** in the teardown and board unknowns. Retain local numbers. Do not infer absent sounds from missing categories.
+`URL` must match the fetched video's canonical `https://www.youtube.com/watch?v=VIDEO_ID` from the manifest. Compare with the user's source. Never retry, change modes or upload automatically. Read the returned claim IDs and [hosted evidence rules](references/evidence.md#hosted-observations). For no permission, missing key, failure, refusal or motion alone, say why and put **sound character unknown** in the teardown and board unknowns. Retain local numbers. Do not infer absent sounds from missing categories.
 
 ## Test the explanation
 

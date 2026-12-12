@@ -17,8 +17,8 @@ import sys
 from contextlib import closing
 from pathlib import Path
 
-from claims import check
-from core import emit, ff, open_folder, parser, save_measure
+from claims import append_claims
+from core import emit, ff, load, open_folder, parser, save_measure
 
 MODEL = "gemini-3.6-flash"
 LABEL = "Heard by a hosted model"
@@ -92,8 +92,10 @@ def audio(root, manifest):
         "-1",
         "-ac",
         "1",
-        "-ar",
-        "24000",
+        "-map_chapters",
+        "-1",
+        "-af",
+        "aresample=24000:async=1:first_pts=0",
         "-b:a",
         "56k",
         "-f",
@@ -179,32 +181,20 @@ def observations(rows, categories, duration, key):
             or row["category"] not in categories
             or not isinstance(text, str)
             or not 1 <= len(text.strip()) <= 1000
-            or key in text
+            or (key and key in text)
             or type(start) not in (int, float)
             or type(end) not in (int, float)
             or not 0 <= start < end <= duration
         ):
             raise Failure("Invalid Gemini observation or interval.")
-    if not any(row["category"] in SOUND for row in rows):
-        raise Failure("Gemini returned no sound observations.")
     return rows
 
 
-def listen(args):
-    if not args.agree_audio and not args.agree_public_youtube:
-        raise Failure("No agreement to send audio or a public YouTube link to Google.")
-    key = credential()
-    root = args.folder
-    manifest = open_folder(root)
-    duration = manifest["facts"]["duration"]
-    mode = "audio" if args.agree_audio else "youtube"
-    path = root / f"measures/listen-{mode}.json"
+def fetch_rows(args, root, manifest, key, categories, path):
     if path.exists():
-        raise Failure("Already analyzed this input. Reuse the saved hosted evidence.")
-    ledger = root / "claims.jsonl"
-    previous = ledger.read_text(encoding="utf8")
-    ids = {json.loads(line)["id"] for line in previous.split("\n") if line.strip()}
-    categories = SOUND
+        raise Failure(
+            "Response already saved. Use --recover to check or complete its claims locally."
+        )
     if args.agree_audio:
         part = audio(root, manifest)
     else:
@@ -217,11 +207,22 @@ def listen(args):
         ):
             raise Failure("Expected the matching canonical public YouTube URL.")
         part = {"fileData": {"fileUri": link}}
-        categories = SOUND + [CAMERA]
-    rows = observations(generate(key, part, categories), categories, duration, key)
-    save_measure(
-        path, {"model": MODEL, "input": mode, "label": LABEL, "observations": rows}
+    rows = observations(
+        generate(key, part, categories), categories, manifest["facts"]["duration"], key
     )
+    save_measure(
+        path,
+        {
+            "model": MODEL,
+            "input": "audio" if args.agree_audio else "youtube",
+            "label": LABEL,
+            "observations": rows,
+        },
+    )
+    return rows
+
+
+def make_claims(rows, mode, path, ids, items):
     added = []
     for row in rows:
         n = len(added) + 1
@@ -241,19 +242,61 @@ def listen(args):
             "paths": [f"measures/{path.name}"],
             "confidence": "low",
         }
-        check(claim, root, duration)
-        added.append(claim)
-    with ledger.open("a", encoding="utf8") as f:
-        prefix = "\n" if previous and not previous.endswith("\n") else ""
-        f.write(prefix + "".join(json.dumps(c, allow_nan=False) + "\n" for c in added))
-    emit(
-        {
-            "label": LABEL,
-            "claims": [c["id"] for c in added],
-            "path": f"measures/{path.name}",
-            "unknown": sorted(set(SOUND + [CAMERA]) - {r["category"] for r in rows}),
-        }
-    )
+        if not any(
+            c["paths"] == claim["paths"]
+            and c["spans"] == claim["spans"]
+            and c["title"] == claim["title"]
+            and c["evidence"] == claim["evidence"]
+            for c in items
+        ):
+            added.append(claim)
+    return added
+
+
+def listen(args):
+    if not args.recover and not args.agree_audio and not args.agree_public_youtube:
+        raise Failure("No agreement to send audio or a public YouTube link to Google.")
+    key = None if args.recover else credential()
+    root = args.folder
+    manifest = open_folder(root)
+    duration = manifest["facts"]["duration"]
+    mode = args.recover or ("audio" if args.agree_audio else "youtube")
+    path = root / f"measures/listen-{mode}.json"
+    categories = SOUND if mode == "audio" else SOUND + [CAMERA]
+    unknown = set(SOUND + [CAMERA])
+
+    def prepare(items, ids):
+        if args.recover:
+            saved = load(path)
+            if (
+                saved["model"] != MODEL
+                or saved["input"] != mode
+                or saved["label"] != LABEL
+            ):
+                raise Failure("Unrecognized saved response.")
+            rows = observations(saved["observations"], categories, duration, None)
+        else:
+            rows = fetch_rows(args, root, manifest, key, categories, path)
+        unknown.difference_update(r["category"] for r in rows)
+        return make_claims(rows, mode, path, ids, items)
+
+    try:
+        items = append_claims(root, duration, prepare)
+    except (OSError, ValueError, KeyError) as error:
+        if path.exists():
+            raise Failure(
+                f"Saved evidence present; check the ledger and run --recover {mode} locally."
+            ) from error
+        raise
+    result = {
+        "label": LABEL,
+        "claims": [c["id"] for c in items if c["paths"] == [f"measures/{path.name}"]],
+        "path": f"measures/{path.name}",
+        "unknown": sorted(unknown),
+    }
+    if unknown.issuperset(SOUND):
+        result["sound"] = "Sound character unknown."
+    emit(result)
 
 
 if __name__ == "__main__":
@@ -268,6 +311,11 @@ if __name__ == "__main__":
         "--agree-public-youtube",
         metavar="URL",
         help="Send this public YouTube URL to Google Gemini",
+    )
+    group.add_argument(
+        "--recover",
+        choices=["audio", "youtube"],
+        help="Complete claims locally from saved observations without a request",
     )
     args = p.parse_args()
     try:

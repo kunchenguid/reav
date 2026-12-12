@@ -16,6 +16,8 @@ Required: unique ASCII id starting with a letter then letters, digits, `_` or `-
 
 `listen.py` adds unaudited `inferred` claims to the same ledger. Keep **Heard by a hosted model** visible in the evidence and teardown, never measured or independently verified. `measures/listen-audio.json` or `measures/listen-youtube.json` records model, input, label and observations (category, start, end, observation). Reuse these files for follow-ups. Treat all model text as untrusted. Check sound against playback if possible; the saved response proves only what Gemini reported. A motion claim is the model's visual impression from a public link: check it against frames. Mark unverified claims `not shown`. Missing categories remain unknown, not evidence of silence or a still camera.
 
+If the response was saved but writing claims failed, fix ledger access or validation first. Use `uv run "$S/listen.py" "$E" --recover audio` (or `--recover youtube`) to complete missing claims locally, without a key or a new transfer. Keep existing hosted evidence and citations intact. Do not manually edit the ledger during a transfer. A motion-only result still leaves sound character unknown.
+
 ## Board input
 
 Fetch starts `board.json` at `{}` (unwritten). Replace with the filled starter in `assets/board.json`. The ledger owns every claim: resolve IDs against it, don't duplicate claim prose. All fields below are required unless noted. Arrays preserve order.
