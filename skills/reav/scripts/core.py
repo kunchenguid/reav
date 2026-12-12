@@ -1,0 +1,88 @@
+import argparse
+import json
+import math
+import subprocess
+import sys
+from pathlib import Path
+
+
+def emit(value):
+    raw = json.dumps(value, ensure_ascii=False, allow_nan=False).encode()
+    if len(raw) > 32767:
+        raw = b'{"limit":"Over 32 KiB; use a shorter range or read the named command output files in the evidence folder."}'
+    sys.stdout.buffer.write(raw + b"\n")
+
+
+def main(fn):
+    try:
+        fn()
+    except subprocess.CalledProcessError as exc:
+        sys.exit(
+            f"{exc.cmd[0]} failed. Check the media format, range and available disk space."
+        )
+    except (
+        ValueError,
+        OSError,
+        KeyError,
+        TypeError,
+        IndexError,
+        ArithmeticError,
+        AttributeError,
+    ) as exc:
+        sys.exit(str(exc)[:2000])
+
+
+def load(path):
+    return json.loads(path.read_text(encoding="utf8"))
+
+
+def save(path, data):
+    path.write_text(
+        json.dumps(data, allow_nan=False, ensure_ascii=False) + "\n", encoding="utf8"
+    )
+
+
+class Arguments(argparse.ArgumentParser):
+    def error(self, message):
+        super().error(message[:2000])
+
+
+def parser():
+    p = Arguments(allow_abbrev=False)
+    p.add_argument("folder", type=Path)
+    return p
+
+
+def open_folder(folder):
+    if folder.is_symlink() or any(x.is_symlink() for x in folder.rglob("*")):
+        raise ValueError("Expected an evidence directory without links")
+    m = load(folder / "manifest.json")
+    if m["schema"] != "reav/1" or Path(m["facts"]["media"]).parent != Path("media"):
+        raise ValueError("Not a reav evidence folder")
+    return m
+
+
+def interval(a, b, d):
+    if not (0 <= a < b <= d and math.isfinite(d)):
+        raise ValueError(f"Expected 0 <= start < end <= {d} seconds")
+
+
+def ff(media, *args):
+    return [
+        "ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-v",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-format_whitelist",
+        "mov,matroska,avi,flv,ogg,mpeg,mpegts,asf,webm,mxf,dv,h264,hevc",
+        "-i",
+        str(media.absolute()),
+        *args,
+    ]
+
+
+def run(cmd):
+    return subprocess.run(cmd, capture_output=True, check=True).stdout
