@@ -23,6 +23,10 @@ Read the summary, **open every overview sheet in order**, then the barcode. Repo
 
 Name the form (creator, short vertical, ad, music video, motion graphics or a mix). Choose the unit that explains the piece: shots, beats, phrases, shifts in colour, staging or sections. A flagged long shot can contain hidden transitions. Compare palette changes and matching stretches before calling it a single take.
 
+## Optional local checks
+
+When captions are absent, type matters, a camera move is uncertain or the shot list looks wrong, consult [local perception](references/perception.md). Offer only the relevant extra. Ask **before** downloading any model, including packages that bundle weights. Never run the worker directly. Use `query.py` on kept results. Check OCR and cut disagreements in frames; label motion **inferred**, never measured. Declining leaves the base workflow intact.
+
 ## Test the explanation
 
 Write five to eight competing or complementary guesses. For each, predict what should change at a specific time, then look for it and a counterexample. One closer look can test several guesses. Replace these example seconds with times in the video; ranges include start and exclude end.

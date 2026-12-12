@@ -39,6 +39,8 @@ def check(c, root, duration):
             raise ValueError("Frame outside cited spans")
     for name in c["paths"]:
         file = root / name
+        if c["kind"] != "inferred" and file == root / "measures/motion.json":
+            raise ValueError("Camera motion is inferred, never measured")
         if (
             not file.is_file()
             or not file.resolve().is_relative_to(root.resolve())
