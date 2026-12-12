@@ -17,6 +17,10 @@ def query():
             "repeats",
             "captions",
             "chapters",
+            "ocr",
+            "motion",
+            "speech",
+            "transnet",
         ],
     )
     p.add_argument("start", type=float)
@@ -72,6 +76,20 @@ def query():
                 }
                 for item in s["repeats"]
             ]
+    elif v in ("speech", "motion", "ocr", "transnet"):
+        result = read(v)
+        rows = result.pop("rows")
+        if v == "transnet":
+            rows = [
+                r
+                for r in rows
+                if any(a <= r[k] < b for k in ("scene", "transnet") if k in r)
+            ]
+        else:
+            rows = [
+                r for r in rows if overlaps(r["start"], r["end"]) or a <= r["start"] < b
+            ]
+        data = {"whole_video": result, "rows": rows}
     elif v == "scores":
         data = [[t, x] for t, x in read(v) if a <= t < b]
     elif v == "shots":
