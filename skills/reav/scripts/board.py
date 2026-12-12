@@ -289,17 +289,24 @@ def lanes(root, manifest, board, duration):
                 "at": ticks[::4],
             }
         )
+    cues = array(measure("captions"), "captions")
+    label, field = "Captions", "captions"
+    if not cues and (root / "measures/speech.json").is_file():
+        saved = measure("speech")
+        fields(saved, "speech", "")
+        label, field = "Speech (est.)", "speech.rows"
+        cues = array(saved.get("rows"), field)
     speech = []
-    for c in array(measure("captions"), "captions"):
-        fields(c, "captions", "")
+    for c in cues:
+        fields(c, field, "")
         a, z = (
-            max(0, number(c["start"], "captions.start")),
-            min(duration, number(c["end"], "captions.end")),
+            max(0, number(c.get("start"), field + ".start")),
+            min(duration, number(c.get("end"), field + ".end")),
         )
         if z > a:
             speech.append({"start": a, "end": z, "name": ""})
     if speech:
-        result.append({"type": "segments", "label": "Captions", "items": speech})
+        result.append({"type": "segments", "label": label, "items": speech})
     return result
 
 
