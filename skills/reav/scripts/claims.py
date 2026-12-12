@@ -85,4 +85,5 @@ def claims():
     )
 
 
-main(claims)
+if __name__ == "__main__":
+    main(claims)

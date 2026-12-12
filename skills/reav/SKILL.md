@@ -27,6 +27,19 @@ Name the form (creator, short vertical, ad, music video, motion graphics or a mi
 
 When captions are absent, type matters, a camera move is uncertain or the shot list looks wrong, consult [local perception](references/perception.md). Offer only the relevant extra. Ask **before** downloading any model, including packages that bundle weights. Never run the worker directly. Use `query.py` on kept results. Check OCR and cut disagreements in frames; label motion **inferred**, never measured. Declining leaves the base workflow intact.
 
+## Optional hosted listening
+
+Stay local by default, even with a key. **Only if asked**, explain the transfer and get explicit agreement for this video and one input. Google Gemini receives the fixed analysis prompt and either the entire first audio track (mono MP3, up to 30 minutes; no images) or the canonical public YouTube link (Google can watch and hear it). The API uses a key, may incur charges, and Google may retain inputs or use free-tier content to improve products. Never send private links, cookies or the evidence folder. Ask the user to confirm the link is public and that they have permission to send the chosen material.
+
+Use `GEMINI_API_KEY` from the user's environment or, on POSIX, their own private `~/.config/reav/gemini.key` (one key, mode 0600, no links). Never ask for the value in chat, inspect it, put it in arguments or copy it into evidence. After fetch and local measurement, run **only the agreed command**:
+
+```sh
+uv run "$S/listen.py" "$E" --agree-audio
+uv run "$S/listen.py" "$E" --agree-public-youtube "$URL"
+```
+
+`URL` must match the fetched video's canonical `https://www.youtube.com/watch?v=VIDEO_ID` from the manifest. Compare with the user's source. Never retry, change modes or upload automatically. Read the returned claim IDs and [hosted evidence rules](references/evidence.md#hosted-observations). For no permission, missing key, failure or refusal, say why and put **sound character unknown** in the teardown and board unknowns. Retain local numbers. Do not infer absent sounds from missing categories.
+
 ## Test the explanation
 
 Write five to eight competing or complementary guesses. For each, predict what should change at a specific time, then look for it and a counterexample. One closer look can test several guesses. Replace these example seconds with times in the video; ranges include start and exclude end.
