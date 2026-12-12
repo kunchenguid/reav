@@ -4,7 +4,7 @@ Use [reav/1](evidence.md) for spelling and units. Fill `board.json` from the sta
 
 ## 1 · What am I looking at?
 
-Header from manifest: title, source, credit and stated license if supplied, duration, frame size, display aspect and fps. Name the form and **unit** and say why (e.g. panels rather than cuts because objects change within a locked frame). Give budget, overview count and spacing, closer-look count and ranges. Distinguish sampled coverage from playback. Put these reading notes in `coverage` (one string), not the thesis.
+Header from manifest: title, source, credit and stated license if supplied, duration, frame size, display aspect and fps. Name the form and **unit** and say why (e.g. panels rather than cuts because objects change within a locked frame). Give budget, overview count and spacing, closer-look count and ranges. Distinguish sampled coverage from playback. Use `form` for a short category (e.g. “Animated trailer”). Put the unit, reason, counts and compact list of ranges directly in `coverage` (one string), not the thesis or a “see below” reference. The builder may move pictures to another tab. Add a `closer` row for each kept detail picture, including every page of a strip, with the page’s own interval and a caption naming what to compare. Multiple pages still cost one look per request.
 
 `summary` is one sentence: what the piece keeps doing, what it changes and what that lets the viewer follow. Write it last, using only supported findings. Avoid generic adjectives and claims about the maker's intentions.
 
