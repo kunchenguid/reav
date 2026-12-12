@@ -3,6 +3,7 @@
 # dependencies = []
 # ///
 import json
+import os
 import re
 import sys
 
@@ -39,6 +40,8 @@ def check(c, root, duration):
             raise ValueError("Frame outside cited spans")
     for name in c["paths"]:
         file = root / name
+        if c["kind"] == "measured" and file == root / "measures/listen-youtube.json":
+            raise ValueError("Hosted observations are never measured")
         if c["kind"] != "inferred" and file == root / "measures/motion.json":
             raise ValueError("Camera motion is inferred, never measured")
         if (
@@ -50,6 +53,52 @@ def check(c, root, duration):
             raise ValueError("Invalid evidence path")
 
 
+def read_ledger(file, root, duration):
+    file.seek(0)
+    text = file.read()
+    items = [json.loads(line) for line in text.split("\n") if line.strip()]
+    ids = set()
+    for c in items:
+        check(c, root, duration)
+        if c["id"] in ids:
+            raise ValueError("Duplicate id")
+        ids.add(c["id"])
+    return items, ids, "\n" if text and not text.endswith("\n") else ""
+
+
+def append_claims(root, duration, prepare):
+    # Keep both writers serialized through the transfer so a second listener
+    # cannot pay twice. Closing the descriptor releases the lock even on error.
+    with (root / "claims.jsonl").open("r+", encoding="utf8") as file:
+        if os.name == "nt":
+            import msvcrt
+
+            msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(file, fcntl.LOCK_EX)
+        items, ids, prefix = read_ledger(file, root, duration)
+        added = prepare(items, ids.copy())
+        for c in added:
+            check(c, root, duration)
+            if c["id"] in ids:
+                raise ValueError("Duplicate id")
+            ids.add(c["id"])
+        if added:
+            offset = file.seek(0, os.SEEK_END)
+            try:
+                file.write(
+                    prefix
+                    + "".join(json.dumps(c, allow_nan=False) + "\n" for c in added)
+                )
+                file.flush()
+            except OSError:
+                os.ftruncate(file.fileno(), offset)
+                raise
+        return items + added
+
+
 def claims():
     p = parser()
     p.add_argument("action", choices=["add", "check", "list", "get"])
@@ -59,25 +108,16 @@ def claims():
         p.error("Supply one id for get only")
     root = args.folder
     duration = open_folder(root)["facts"]["duration"]
-    path = root / "claims.jsonl"
-    text = path.read_text(encoding="utf8")
-    items = [json.loads(line) for line in text.split("\n") if line.strip()]
     if args.action == "add":
-        items.append(json.load(sys.stdin))
-    ids = set()
-    for c in items:
-        check(c, root, duration)
-        if c["id"] in ids:
-            raise ValueError("Duplicate id")
-        ids.add(c["id"])
+        claim = json.load(sys.stdin)
+        items = append_claims(root, duration, lambda items, ids: [claim])
+    else:
+        with (root / "claims.jsonl").open(encoding="utf8") as file:
+            items, ids, _ = read_ledger(file, root, duration)
     if args.action == "get":
         if args.id not in ids:
             raise ValueError("Unknown claim id")
         return emit(next(c for c in items if c["id"] == args.id))
-    if args.action == "add":
-        with path.open("a", encoding="utf8") as file:
-            prefix = "\n" if text and not text.endswith("\n") else ""
-            file.write(prefix + json.dumps(items[-1], allow_nan=False) + "\n")
     emit(
         items
         if args.action == "list"
@@ -85,4 +125,5 @@ def claims():
     )
 
 
-main(claims)
+if __name__ == "__main__":
+    main(claims)
