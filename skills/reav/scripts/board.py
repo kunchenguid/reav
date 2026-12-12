@@ -121,6 +121,7 @@ def content(root, duration, sheets):
                 "coverage",
                 "sections",
                 "choices",
+                "withdrawn_choices",
                 "findings",
                 "recipe",
                 "beat_sheet",
@@ -154,7 +155,13 @@ def content(root, duration, sheets):
         fields(r, f"rechecks[{i}]", "claim note")
         require(r["claim"] in rows, f"rechecks[{i}].claim", "unknown ID")
         rows[r["claim"]]["check"] = r["note"]
-    withdrawn = {r["claim"] for r in b["rechecks"] if r["claim"] not in supported}
+    failed = {r["claim"] for r in b["rechecks"] if r["claim"] not in supported}
+    withdrawn = strings(b, "withdrawn_choices") if "withdrawn_choices" in b else []
+    require(
+        set(withdrawn) <= failed and len(set(withdrawn)) == len(withdrawn),
+        "withdrawn_choices",
+        "expected distinct former ranked IDs with failed re-checks",
+    )
     require(
         len(choices) + len(withdrawn) >= 3,
         "choices",
@@ -179,9 +186,15 @@ def content(root, duration, sheets):
         fields(m, "mine", "subject tier")
         require(m["tier"] in names, "mine.tier", "unknown recipe")
         keep = strings(m, "keep")
+        lost = strings(m, "withdrawn_keep") if "withdrawn_keep" in m else []
+        require(
+            set(lost) <= set(withdrawn) and len(set(lost)) == len(lost),
+            "mine.withdrawn_keep",
+            "expected distinct IDs from withdrawn_choices",
+        )
         if not keep:
             require(
-                withdrawn,
+                lost,
                 "mine.keep",
                 "expected at least one ranked ID unless withdrawn on re-check",
             )

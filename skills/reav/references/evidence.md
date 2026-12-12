@@ -23,7 +23,7 @@ Fetch starts `board.json` at `{}` (unwritten). Replace with the filled starter i
 - `closer`: `{start,end,src,caption}` entries; src is a kept picture path. `rechecks`: `{claim,note}` entries by ID.
 - Optional `mine`: `{subject,tier,keep,shots}`. Subject is text, tier a recipe name, keep an array of choices' IDs, shots an array of `{start,end,name,slot}` where slot describes the original footage to shoot for that time range.
 
-After a withdrawal only: retain the audited row and its `rechecks` entry, but remove its ID from choices, findings and `mine.keep`. Each distinct re-checked ID now contradicted or not shown can account for one missing ranked choice below three. If no kept ID remains, use `keep: []` and retain the shots as a draft needing revision. Both outputs mark these exceptions; first drafts still require three to six choices and at least one kept choice for a plan.
+After a withdrawal only: retain the audited row and its `rechecks` entry, but remove its ID from choices, findings and `mine.keep`. Record former ranked IDs in `withdrawn_choices`, and only those also removed from this plan in `mine.withdrawn_keep`. Omit these arrays otherwise. Each distinct withdrawn rank must have a failed re-check and can account for one missing choice below three. A failed further finding never counts. If no kept ID remains, use `keep: []` with the lost IDs in `mine.withdrawn_keep` and retain the shots as a draft needing revision. Clear obsolete withdrawals on reinstatement or plan replacement. Both outputs mark these exceptions; first drafts still require three to six choices and at least one kept choice for a plan.
 
 ## Kept files
 

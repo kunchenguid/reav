@@ -143,11 +143,35 @@ with tempfile.TemporaryDirectory() as temp:
     data["rechecks"] = [
         {"claim": "take", "note": "The overview cannot rule out hidden cuts."}
     ]
+    run(root, data, "choices")
+    data["choices"].append("stop")
+    run(root, data, "mine.keep")
+    data["mine"]["keep"] = ["stop"]
+    run(root, data)
+
+    def choices():
+        report = (root / "teardown.md").read_text(encoding="utf8")
+        return report.split("## Choices\n", 1)[1].split("\n## ", 1)[0]
+
+    assert "A pause" in choices()
+    stop = next(c for c in rows if c["id"] == "stop")
+    stop["audit"] = "not shown"
+    (root / "claims.jsonl").write_text("".join(json.dumps(c) + "\n" for c in rows))
+    data["rechecks"].append(
+        {"claim": "stop", "note": "The overview does not establish a complete stop."}
+    )
+    data["withdrawn_choices"] = [data["choices"].pop()]
+    lost = data["mine"]["keep"].pop()
+    run(root, data, "mine.keep")
+    data["mine"]["withdrawn_keep"] = ["take"]
+    run(root, data, "mine.withdrawn_keep")
+    data["mine"]["withdrawn_keep"] = [lost]
     run(root, data)
     report = (root / "teardown.md").read_text(encoding="utf8")
     assert "Partial update" in report and "My version needs revision" in report
     assert (
-        "Side view" in report
-        and "Distinct locations" in report
+        "Side view" in choices()
+        and "Distinct locations" in choices()
+        and "A pause" not in choices()
         and "One take" not in report
     )
