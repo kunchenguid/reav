@@ -1,0 +1,89 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+from core import emit, interval, load, main, open_folder, parser
+
+
+def query():
+    p = parser()
+    p.add_argument(
+        "view",
+        choices=[
+            "shots",
+            "scores",
+            "audio",
+            "colour",
+            "repeats",
+            "captions",
+            "chapters",
+        ],
+    )
+    p.add_argument("start", type=float)
+    p.add_argument("end", type=float)
+    args = p.parse_args()
+    r = args.folder / "measures"
+    a = args.start
+    b = args.end
+    v = args.view
+    interval(a, b, open_folder(args.folder)["facts"]["duration"])
+
+    def read(name):
+        return load(r / (name + ".json"))
+
+    def overlaps(x, y):
+        return x < b and y > a
+
+    if v == "audio":
+        s = read(v)
+        data = {
+            "tempo": s["tempo"],
+            "beats": [t for t in s["beats"] if a <= t < b],
+            "silence": [[x, y] for x, y in s["silence"] if overlaps(x, y)],
+            "seconds": [
+                [i, e, h]
+                for i, (e, h) in enumerate(
+                    zip(s["energy_db_per_s"], s["brightness_hz"])
+                )
+                if overlaps(i, i + 1)
+            ],
+            "whole_video": {k: t for k, t in s.items() if not isinstance(t, list)},
+        }
+    elif v in ("colour", "repeats"):
+        s = read("visual")
+        if v == "colour":
+            data = {
+                "changes": [[t, x] for t, x in s["palette_boundaries"] if a <= t < b],
+                "palettes": [
+                    item
+                    for item in s["palettes"]
+                    if overlaps(item["start"], item["end"])
+                ],
+            }
+        else:
+            data = [
+                {
+                    **item,
+                    "stretches": [
+                        [x, y]
+                        for x, y in item["stretches"]
+                        if overlaps(x, y) or overlaps(x + item["lag"], y + item["lag"])
+                    ],
+                }
+                for item in s["repeats"]
+            ]
+    elif v == "scores":
+        data = [[t, x] for t, x in read(v) if a <= t < b]
+    elif v == "shots":
+        data = {
+            "shots": [s for s in read(v) if overlaps(s["start_time"], s["end_time"])],
+            "other_candidates": [t for t in read("edits")["candidates"] if a <= t < b],
+        }
+    else:
+        data = [
+            s for s in read(v) if overlaps(s["start"], s["end"]) or a <= s["start"] < b
+        ]
+    emit({"view": v, "range": [a, b], "data": data})
+
+
+main(query)

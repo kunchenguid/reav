@@ -1,0 +1,149 @@
+import math
+import re
+import subprocess
+import tempfile
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+from core import ff, register, run, save
+
+
+def extract(
+    root, f, start, end, step=None, frame=False, crop=None, overview=False, shots=None
+):
+    media = root / f["media"]
+    stream = ["-map", f"0:{f['video_index']}"]
+    name = "overview" if overview else f"{start}-{end}-{step or 'strip'}"
+    if shots is not None:
+        name = f"{start}-{end}-shots"
+    if frame:
+        name = (
+            f"frames/{start}"
+            + ("" if not crop else "-" + "-".join(map(str, crop)))
+            + ".png"
+        )
+        raw = run(
+            ff(
+                media,
+                *stream,
+                "-frames:v",
+                "1",
+                "-f",
+                "image2pipe",
+                "-vcodec",
+                "png",
+                "-",
+                start=start,
+            )
+        )
+        if not raw:
+            raise ValueError("No frame at or after this time")
+        import io
+
+        image = Image.open(io.BytesIO(raw))
+        if crop:
+            x, y, w, h = crop
+            if (
+                min(x, y) < 0
+                or min(w, h) <= 0
+                or x + w > image.width
+                or y + h > image.height
+            ):
+                raise ValueError("Crop outside frame")
+            image = image.crop((x, y, x + w, y + h))
+        image.save(root / name)
+        register(root, [name])
+        return {"files": [name], "size": image.size}
+    cw = 188
+    w, h = map(int, f["aspect"].split(":"))
+    ch = min(1500, max(1, round(cw * h / w)))
+    pad = 4
+    lab = 20
+    cols = 8
+    rows = min(7, 1564 // (ch + lab + pad))
+    width = cols * (cw + pad) + pad
+    per = rows * cols
+    files = []
+    times = []
+    font = ImageFont.load_default(size=14)
+    # Match scene scoring in integer microseconds; printed pts_time rounds short shots.
+    select = f"gte(pts,{round(start * 1e6)})*lt(pts,{round(end * 1e6)})"
+    if shots is not None:
+        # Count crossings rather than sampling by interval, including one-frame shots.
+        select += (
+            "*(isnan(prev_selected_t)"
+            + "".join(
+                f"+gte(pts,{round(t * 1e6)})*lt(prev_selected_pts,{round(t * 1e6)})"
+                for t in shots[1:]
+            )
+            + ")"
+        )
+    if step:
+        select += f"*(isnan(prev_selected_t)+gt(floor((t-{start})/{step}),floor((prev_selected_t-{start})/{step})))"
+    with tempfile.TemporaryDirectory() as temp:
+        pattern = str(Path(temp) / "%09d.jpg")
+        cmd = ff(
+            media,
+            *stream,
+            "-v",
+            "info",
+            "-vf",
+            f"settb=AVTB,select='{select}',scale={cw}:{ch},showinfo",
+            "-fps_mode",
+            "passthrough",
+            "-q:v",
+            "2",
+            pattern,
+            start=start,
+            end=end,
+        )
+        log = subprocess.run(cmd, check=True, capture_output=True).stderr
+        times = [
+            int(t) / 1_000_000
+            for t in re.findall(rb"Parsed_showinfo_[^\n]+?\bpts:\s*(-?\d+)", log)
+        ]
+        if shots is not None and (
+            len(times) != len(shots)
+            or not all(a <= t < b for a, t, b in zip(shots, times, [*shots[1:], end]))
+        ):
+            raise ValueError("No sample for one or more shots; expand the time range")
+        if not times:
+            raise ValueError("No frames in range")
+        for offset in range(0, len(times), per):
+            batch = times[offset : offset + per]
+            height = pad + math.ceil(len(batch) / cols) * (ch + lab + pad)
+            sheet = Image.new("RGB", (width, height), "#141414")
+            draw = ImageDraw.Draw(sheet)
+            for i, t in enumerate(batch):
+                x = pad + i % cols * (cw + pad)
+                y = pad + i // cols * (ch + lab + pad)
+                with Image.open(pattern % (offset + i + 1)) as im:
+                    sheet.paste(im, (x, y + lab))
+                ms = round(t * 1000)
+                draw.text(
+                    (x + 2, y),
+                    f"{ms // 60000}:{ms // 1000 % 60:02}.{ms % 1000:03}",
+                    fill="white",
+                    font=font,
+                )
+            file = f"sheets/{name}-{len(files) + 1:03}.jpg"
+            sheet.save(root / file, quality=88)
+            register(root, [file])
+            files.append(file)
+    result = {
+        "files": files,
+        "count": len(times),
+        "times": times,
+        "step": step,
+        "cols": cols,
+        "rows": rows,
+        "cellw": cw,
+        "cellh": ch,
+        "width": width,
+        "pad": pad,
+        "lab": lab,
+    }
+    save(root / f"sheets/{name}.json", result)
+    register(root, [f"sheets/{name}.json"])
+    return result
