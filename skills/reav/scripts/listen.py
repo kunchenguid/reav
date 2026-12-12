@@ -4,21 +4,18 @@
 # ///
 """One explicitly authorized Gemini request. Never retry or switch inputs."""
 
-import base64
-import hashlib
 import http.client
 import json
 import os
 import re
 import ssl
 import stat
-import subprocess
 import sys
 from contextlib import closing
 from pathlib import Path
 
 from claims import append_claims
-from core import emit, ff, load, open_folder, parser, save_measure
+from core import emit, load, open_folder, parser, save_measure
 
 MODEL = "gemini-3.6-flash"
 LABEL = "Heard by a hosted model"
@@ -34,9 +31,7 @@ images. Omit uncertain or absent categories. No transcript, links or markup."""
 
 
 class Failure(Exception):
-    def __init__(self, message, status=1):
-        super().__init__(message)
-        self.status = status
+    pass
 
 
 def credential():
@@ -73,57 +68,10 @@ def credential():
     return key
 
 
-def audio(root, manifest):
-    facts = manifest["facts"]
-    if not facts["audio"]:
-        raise Failure("No audio track.")
-    if facts["duration"] > 1800:
-        raise Failure("Audio exceeds the 30-minute inline limit.")
-    media = root / facts["media"]
-    with media.open("rb") as f:
-        if hashlib.file_digest(f, "sha256").hexdigest() != manifest["sha256"]:
-            raise Failure("Media changed; refusing upload.")
-    cmd = ff(
-        media,
-        "-xerror",
-        "-map",
-        "0:a:0",
-        "-map_metadata",
-        "-1",
-        "-map_metadata:s:a",
-        "-1",
-        "-ac",
-        "1",
-        "-map_chapters",
-        "-1",
-        "-af",
-        "aresample=24000:async=1:first_pts=0",
-        "-b:a",
-        "56k",
-        "-f",
-        "mp3",
-        "pipe:1",
-    )
-    result = subprocess.run(
-        cmd,
-        check=False,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        env={"PATH": os.environ["PATH"]},
-    )
-    if result.returncode or not result.stdout or len(result.stdout) > 14_000_000:
-        raise Failure("Cannot extract complete audio within the inline limit.")
-    return {
-        "inlineData": {
-            "mimeType": "audio/mp3",
-            "data": base64.b64encode(result.stdout).decode("ascii"),
-        }
-    }
-
-
-def generate(key, part, categories):
+def generate(key, link):
+    part = {"fileData": {"fileUri": link}}
     fields = {
-        "category": {"type": "STRING", "enum": categories},
+        "category": {"type": "STRING", "enum": SOUND + [CAMERA]},
         "start": {"type": "NUMBER"},
         "end": {"type": "NUMBER"},
         "observation": {"type": "STRING"},
@@ -159,24 +107,19 @@ def generate(key, part, categories):
         )
         response = conn.getresponse()
         if response.status != 200:
-            raise Failure(
-                f"Gemini refused the request (HTTP {response.status}).",
-                {400: 21, 401: 22, 403: 22, 413: 23, 415: 23, 429: 24}.get(
-                    response.status, 25
-                ),
-            )
+            raise Failure(f"Gemini refused the request (HTTP {response.status}).")
         candidate = json.loads(response.read(1_000_000)).get("candidates", [None])[0]
     if not candidate or candidate.get("finishReason") != "STOP":
-        raise Failure("Gemini blocked or did not finish the request.", 26)
+        raise Failure("Gemini blocked or did not finish the request.")
     text = "".join(
         p["text"] for p in candidate["content"]["parts"] if not p.get("thought")
     )
     return json.loads(text)
 
 
-def observations(rows, categories, duration, key):
+def observations(rows, duration, key):
     if not isinstance(rows, list) or not 1 <= len(rows) <= 10:
-        raise Failure("Gemini returned no usable observations.", 28)
+        raise Failure("Gemini returned no usable observations.")
     for row in rows:
         start, end = row["start"], row["end"]
         text = row["observation"]
@@ -185,7 +128,7 @@ def observations(rows, categories, duration, key):
             row["end"] = end = duration
         if (
             set(row) != {"category", "start", "end", "observation"}
-            or row["category"] not in categories
+            or row["category"] not in SOUND + [CAMERA]
             or not isinstance(text, str)
             or not 1 <= len(text.strip()) <= 1000
             or (key and key in text)
@@ -193,57 +136,28 @@ def observations(rows, categories, duration, key):
             or type(end) not in (int, float)
             or not 0 <= start < end <= duration
         ):
-            raise Failure("Invalid Gemini observation or interval.", 28)
+            raise Failure("Invalid Gemini observation or interval.")
     return rows
 
 
-def fetch_rows(args, root, manifest, key, categories, path):
+def fetch_rows(link, manifest, key, path):
     if path.exists():
         raise Failure(
             "Response already saved. Use --recover to check or complete its claims locally."
         )
-    if args.agree_audio:
-        try:
-            part = audio(root, manifest)
-        except (Failure, OSError) as error:
-            raise Failure(
-                str(error)
-                if isinstance(error, Failure)
-                else "Check local media and ffmpeg availability.",
-                20,
-            ) from error
-    else:
-        link = args.agree_public_youtube
-        if (
-            not re.fullmatch(
-                r"https://www\.youtube\.com/watch\?v=[\w-]{11}", link, re.ASCII
-            )
-            or link != manifest["source"]
-        ):
-            raise Failure("Expected the matching canonical public YouTube URL.")
-        part = {"fileData": {"fileUri": link}}
-    try:
-        rows = observations(
-            generate(key, part, categories),
-            categories,
-            manifest["facts"]["duration"],
-            key,
+    if (
+        not re.fullmatch(
+            r"https://www\.youtube\.com/watch\?v=[\w-]{11}", link, re.ASCII
         )
-    except (OSError, http.client.HTTPException) as error:
-        raise Failure("Gemini connection failed.", 27) from error
-    except (
-        ValueError,
-        LookupError,
-        TypeError,
-        AttributeError,
-        RecursionError,
-    ) as error:
-        raise Failure("Unusable Gemini response.", 28) from error
+        or link != manifest["source"]
+    ):
+        raise Failure("Expected the matching canonical public YouTube URL.")
+    rows = observations(generate(key, link), manifest["facts"]["duration"], key)
     save_measure(
         path,
         {
             "model": MODEL,
-            "input": "audio" if args.agree_audio else "youtube",
+            "input": "youtube",
             "label": LABEL,
             "observations": rows,
         },
@@ -251,7 +165,7 @@ def fetch_rows(args, root, manifest, key, categories, path):
     return rows
 
 
-def make_claims(rows, mode, path, ids, items, matched):
+def make_claims(rows, path, ids, items, matched):
     added = []
     for row in rows:
         n = len(added) + 1
@@ -264,7 +178,7 @@ def make_claims(rows, mode, path, ids, items, matched):
             "kind": "inferred",
             "title": row["category"],
             "why": "Hosted interpretation only; verify against the cited moment.",
-            "evidence": f"{LABEL} ({MODEL}, {mode}): {row['observation']}",
+            "evidence": f"{LABEL} ({MODEL}, youtube): {row['observation']}",
             "lens": "camera and staging" if camera else "sound and music",
             "spans": [[row["start"], row["end"]]],
             "frames": [],
@@ -288,15 +202,13 @@ def make_claims(rows, mode, path, ids, items, matched):
 
 
 def listen(args):
-    if not args.recover and not args.agree_audio and not args.agree_public_youtube:
-        raise Failure("No agreement to send audio or a public YouTube link to Google.")
+    if not args.recover and not args.agree_public_youtube:
+        raise Failure("No agreement to send a public YouTube link to Google.")
     key = None if args.recover else credential()
     root = args.folder
     manifest = open_folder(root)
     duration = manifest["facts"]["duration"]
-    mode = args.recover or ("audio" if args.agree_audio else "youtube")
-    path = root / f"measures/listen-{mode}.json"
-    categories = SOUND if mode == "audio" else SOUND + [CAMERA]
+    path = root / "measures/listen-youtube.json"
     unknown = set(SOUND + [CAMERA])
     matched = set()
 
@@ -306,11 +218,11 @@ def listen(args):
                 saved = load(path)
                 if (
                     saved["model"] != MODEL
-                    or saved["input"] != mode
+                    or saved["input"] != "youtube"
                     or saved["label"] != LABEL
                 ):
                     raise Failure("Unrecognized saved response.")
-                rows = observations(saved["observations"], categories, duration, None)
+                rows = observations(saved["observations"], duration, None)
             except (
                 OSError,
                 ValueError,
@@ -322,16 +234,16 @@ def listen(args):
                     "Cannot read saved response. Check the original evidence file; no request sent."
                 ) from error
         else:
-            rows = fetch_rows(args, root, manifest, key, categories, path)
+            rows = fetch_rows(args.agree_public_youtube, manifest, key, path)
         unknown.difference_update(r["category"] for r in rows)
-        return make_claims(rows, mode, path, ids, items, matched)
+        return make_claims(rows, path, ids, items, matched)
 
     try:
         items = append_claims(root, duration, prepare)
     except (OSError, ValueError, KeyError) as error:
         if path.exists():
             raise Failure(
-                f"Saved evidence present; check the ledger and run --recover {mode} locally."
+                "Saved evidence present; check the ledger and run --recover locally."
             ) from error
         raise
     result = {
@@ -349,30 +261,20 @@ if __name__ == "__main__":
     p = parser()
     group = p.add_mutually_exclusive_group()
     group.add_argument(
-        "--agree-audio",
-        action="store_true",
-        help="Send extracted audio to Google Gemini",
-    )
-    group.add_argument(
         "--agree-public-youtube",
         metavar="URL",
         help="Send this public YouTube URL to Google Gemini",
     )
     group.add_argument(
         "--recover",
-        choices=["audio", "youtube"],
+        action="store_true",
         help="Complete claims locally from saved observations without a request",
     )
     args = p.parse_args()
     try:
         listen(args)
     except Failure as error:
-        print(
-            f"{error} No new claims; sound character unknown for this request.",
-            file=sys.stderr,
-        )
-        # A protected caller may receive only the exit status, never stderr.
-        sys.exit(error.status if args.agree_audio else 1)
+        sys.exit(f"{error} No new claims; sound character unknown for this request.")
     except (
         OSError,
         http.client.HTTPException,

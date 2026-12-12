@@ -40,6 +40,8 @@ def check(c, root, duration):
             raise ValueError("Frame outside cited spans")
     for name in c["paths"]:
         file = root / name
+        if c["kind"] == "measured" and file == root / "measures/listen-youtube.json":
+            raise ValueError("Hosted observations are never measured")
         if c["kind"] != "inferred" and file == root / "measures/motion.json":
             raise ValueError("Camera motion is inferred, never measured")
         if (

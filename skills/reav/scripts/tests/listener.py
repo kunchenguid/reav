@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Hosted listening must require consent and a private key before reading media."""
+"""Hosted listening must require consent and a private key before consulting evidence."""
 
 import os
 import subprocess
@@ -30,14 +30,15 @@ def refused(home, reason, *options, **env):
 with tempfile.TemporaryDirectory() as temp:
     home = Path(temp)
     refused(home, "No agreement", GEMINI_API_KEY=marker)
+    consent = ("--agree-public-youtube", "https://www.youtube.com/watch?v=PVGeM40dABA")
     if os.name == "posix":
-        refused(home, "Missing Gemini key", "--agree-audio")
+        refused(home, "Missing Gemini key", *consent)
         key = home / ".config/reav/gemini.key"
         key.parent.mkdir(parents=True)
         key.write_text(marker, encoding="ascii")
         key.chmod(0o644)
-        refused(home, "must be private", "--agree-audio")
+        refused(home, "must be private", *consent)
         key.unlink()
         key.symlink_to(script)
-        refused(home, "Cannot read private", "--agree-audio")
+        refused(home, "Cannot read private", *consent)
     print("Hosted listener consent and credential checks passed.")
