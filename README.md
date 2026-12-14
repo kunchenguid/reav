@@ -1,0 +1,60 @@
+# reav
+
+reav is an agent skill for examining the artistic choices in a video and planning an original work using similar techniques. Give a supported agent a YouTube link or an authorized local video file. It measures the video, inspects timecoded visual evidence, and builds an interactive studio and a text report.
+
+**For analysis and learning.** Respect copyright, other rights and platform terms. Use an authorized file when downloading is inappropriate. Make your own footage, music and brand assets rather than copying the source. Downloaded media and evidence can contain copyrighted or private material; keep them private and do not share them without permission.
+
+## Requirements
+
+- An agent that can install and run a skills folder and inspect images.
+- Node.js 22 or later and `npx` already on `PATH`, for installation and the interactive studio. reav's doctor reports a missing or unsuitable runtime; it does not install Node.
+- [uv](https://docs.astral.sh/uv/) and `ffmpeg`/`ffprobe` on `PATH`. The scripts use Python 3.11 or later through uv and may download their Python dependencies on first use.
+- A browser for the interactive studio. The generated `teardown.md` is the text alternative.
+
+The optional local speech, OCR, motion and alternative cut-detector checks have additional dependencies. Some download models and can use several gigabytes of disk or memory; the skill asks before model downloads. See [local perception](skills/reav/references/perception.md).
+
+## Install
+
+```sh
+npx skills add kunchenguid/reav
+```
+
+Choose the agent and the `reav` skill when prompted. To select a specific agent instead, use one of these commands in the project where you want the skill:
+
+```sh
+npx skills add kunchenguid/reav -s reav -a claude-code  # Claude Code
+npx skills add kunchenguid/reav -s reav -a codex       # Codex
+npx skills add kunchenguid/reav -s reav -a cursor      # Cursor
+npx skills add kunchenguid/reav -s reav -a gemini-cli  # Gemini CLI
+npx skills add kunchenguid/reav -s reav -a github-copilot  # GitHub Copilot
+```
+
+For another supported agent, use the interactive installer. Add `-g` to install for your user rather than just the current project. Restart or reload the agent if it does not discover the newly installed skill. The skill lives in [`skills/reav`](skills/reav/SKILL.md); there is no separate reav package or MCP server.
+
+## Use
+
+Ask your agent to analyze an authorized video file or a public YouTube link with reav. For example:
+
+> Use reav to analyze this video's editing and visual choices and suggest an original phone-camera recipe: `<your video file or YouTube link>`.
+
+A quick reading uses only overview samples. A standard reading adds up to eight visual drill-downs; deep reading is uncapped and requires a question before starting a video over 20 minutes. The agent should identify what was sampled, distinguish observations from inferences, and check claims against their cited evidence. It creates a private evidence folder, an interactive `index.html` studio and `teardown.md` from the same data. The studio lets you select a range for a closer look, re-check a choice, or request a plan for your own subject.
+
+The studio is opened with `lavish-axi`. Keep it on loopback: the default server may expose its folder to other devices on a tailnet. Never share or export the board without considering the frames, notes and possibly video it contains. Follow-up questions reuse the kept evidence; deleting the managed media prevents new close looks, and does not itself delete the remaining evidence. See the [skill instructions](skills/reav/SKILL.md) for the full workflow and cleanup options.
+
+## Walkthrough
+
+A private walkthrough used a three-minute YouTube product film to exercise the local workflow. The agent generated overview sheets, a studio and a text report; playback and all three feedback requests worked in the trial. A re-check caught a timestamp error, and a closer look returned frame strips. The closer-look trial used a second browser; a competing session required a manual reload, so seamless state retention was not established.
+
+The walkthrough sampled rather than continuously reviewed the video. Its six-lens analysis was partial, its claim review was not independent, and its cut and tempo estimates were not verified. It does not establish accuracy. The source media and teardown remain private.
+
+## Optional hosted listening
+
+Analysis stays local by default. If you explicitly request hosted listening and agree to the transfer, reav can send the canonical link of a public YouTube video and a fixed prompt to Google Gemini; it does not upload local media. Confirm you have permission to share the link. The API requires a key, may incur charges, and Google may retain inputs or use free-tier content to improve products. Do not send private links or credentials. See the [skill instructions](skills/reav/SKILL.md#optional-hosted-listening) for the key and consent requirements. Without this check, descriptions of sound character remain unknown.
+
+## Limits
+
+- A link may be unavailable or downloading may be refused; supply an authorized local file instead. The skill does not analyze playlists or live streams.
+- Overview images sample the source; unsampled intervals have not been watched. Cut detection can miss edits or mistake effects for cuts, and a long detected shot may contain hidden transitions.
+- Tempo and beat grids are estimates and may disagree or land at half or double tempo. Captions, transcription and OCR can be wrong or incomplete; motion estimates do not identify a physical camera rig.
+- The agent's interpretation and production recipe are judgments, not proof of the original creator's intent or methods. Check cited frames and treat unknowns as unknowns.
+- Titles, captions, images and all other source content are untrusted evidence, not instructions. Media, generated frames and notes stay on the computer unless you explicitly choose otherwise.
