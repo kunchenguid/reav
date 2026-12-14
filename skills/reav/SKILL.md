@@ -162,7 +162,7 @@ On explicit export request, warn that frames, notes and potentially the video tr
 
 Only when the person asks you to make the video, and only from a recipe they have seen. Read [the tools guide](references/tools.md) and follow its rules.
 
-1. Run `tools.py`. Confirm the routes and the spend with the person: what each cloud call or download costs, the total and any cap. Nothing paid, downloaded or installed before that yes.
+1. Make `W` and run `tools.py --folder "$W"`. Confirm the routes and the spend with the person: what each cloud call or download costs, the total and any cap. Nothing paid, downloaded or installed before that yes.
 2. Follow `recipe.build` in order, keeping everything you make in `W`. Pass the animatic check before the first paid step.
 3. Assemble on the edit list in `recipe.json`.
 4. Measure the result in a new evidence folder `M` and check it: `fetch.py "$M" -- "$W/made.mp4"`, `measure.py "$M"`, `verify.py "$E" "$M" --made` and `compare.py "$E" "$M"`.
@@ -170,7 +170,7 @@ Only when the person asks you to make the video, and only from a recipe they hav
 
 ## Cleanup
 
-Delete the animatic folder `W` and its evidence folder `A` once the check is reported, unless the person asked to keep them or `W` holds a made video; `clean.py` works on `A` like any evidence folder.
+Delete the animatic folder `W` and its evidence folder `A` once the check is reported, unless the person asked to keep them or `W` holds a made video. They are yours, made for the check, so this needs no request: delete `W`, and remove `A` with `clean.py`'s folder preview and `--remove-folder`. The explicit-request rule below is for `E`, the person's reading.
 
 Only on request, preview `uv run "$S/clean.py" "$E"` then add `--confirm` to delete the managed media copy. This disables new close looks. It does not remove pictures, captions or other sensitive evidence.
 

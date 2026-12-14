@@ -29,8 +29,12 @@ def stand_in(folder, name, line):
 
 
 def report(path, **env):
+    return report_in(path, path, **env)
+
+
+def report_in(path, folder, **env):
     result = subprocess.run(
-        [sys.executable, script, "--folder", path],
+        [sys.executable, script, "--folder", folder],
         env={"PATH": str(path), "HOME": os.environ.get("HOME", "/"), **env},
         capture_output=True,
         text=True,
@@ -59,6 +63,18 @@ with tempfile.TemporaryDirectory() as temp:
     assert got["keys"]["GEMINI_API_KEY"] is False
     assert got["other_keys"] == ["ACME_VIDEO_API_KEY"]
     assert got["disk_free_gb"] >= 0
+    # Found on a Mac in the making trial: a plain ffmpeg build has no drawtext,
+    # so it cannot set type and the type role must not name it.
+    assert got["roles"]["type"] == [] and got["ffmpeg_filters"] == {"drawtext": False}
+
+    with_type = Path(temp) / "bin-type"
+    with_type.mkdir()
+    stand_in(with_type, "ffmpeg", " T.C drawtext          V->V       Draw text on top of video frames using libfreetype library.")
+    got = report(with_type)
+    assert got["roles"]["type"] == ["ffmpeg"] and got["ffmpeg_filters"] == {"drawtext": True}
+
+    # The working folder is often made after this report; its disk is still read.
+    assert report_in(bin_, Path(temp) / "not-made-yet" / "W")["disk_free_gb"] >= 0
 
     # Blender kept outside PATH, such as unpacked into a scratch folder, is found
     # through REAV_BLENDER and fills both 3D roles.
