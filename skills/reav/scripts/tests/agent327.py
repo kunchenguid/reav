@@ -161,6 +161,13 @@ with tempfile.TemporaryDirectory() as temp:
     tr = json.loads((root / "measures/transcript.json").read_text())
     assert tr["method"] == "captions" and tr["wording_kind"] == "uploader", tr
     assert tr["words"] and (root / "measures/sentences.json").is_file()
+    # Field-test agents asked for sentences with no range and for an end past
+    # the last frame; both mean the whole video.
+    whole = call("query", root, "sentences")
+    past = call("query", root, "sentences", "0", str(fixture["duration_s"] + 60))
+    assert whole["range"][0] == 0 and whole["range"][1] < fixture["duration_s"] + 1, whole["range"]
+    assert past["range"] == whole["range"] and past["data"] == whole["data"]
+    assert len(whole["data"]) == len(json.loads((root / "measures/sentences.json").read_text()))
     alignment = result["audio"]["cut_alignment"]
     assert alignment["total"] == sum(
         s["transition_in"] == "cut" for s in shots
