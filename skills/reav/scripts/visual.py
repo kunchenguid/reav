@@ -8,8 +8,9 @@ from cuts import detect, write
 
 
 def scenes(root, f):
-    scores, rows = detect(root.parent / f["media"], f)
+    scores, rows, change = detect(root.parent / f["media"], f)
     save_measure(root / "scores.json", scores)
+    save_measure(root / "change.json", change)
     return write(root, f, scores, rows, ["reav"])
 
 

@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["numpy>=2"]
+# dependencies = ["numpy>=2", "pillow>=10.1"]
 # ///
 """Keep consent ahead of dependency resolution: some wheels include weights."""
 
@@ -12,6 +12,7 @@ from pathlib import Path
 from core import current, emit, load, main, open_folder, parser, save_measure
 from cuts import join, write
 from sound import cut_alignment
+from summary import pack
 
 PACKAGES = {
     "speech": "faster-whisper==1.2.1",
@@ -85,8 +86,12 @@ def extra():
             )
         result = json.loads(proc.stdout)
         save_measure(path, result)
-    if view == "transnet":
-        merge(out, facts, [r["transnet"] for r in result["rows"] if "transnet" in r])
+    joined = view == "transnet" and merge(
+        out, facts, [r["transnet"] for r in result["rows"] if "transnet" in r]
+    )
+    if joined:
+        # The shot sheets and summary.md follow the joined shot list.
+        pack(root, load(root / "manifest.json"))
     emit(
         {
             **{k: v for k, v in result.items() if k != "rows"},
@@ -103,7 +108,7 @@ def merge(out, facts, cuts):
     """Join TransNetV2 cuts into the shot list and the measures that read it."""
     edits = load(out / "edits.json")
     if "TransNetV2" in edits["detectors"]:
-        return
+        return False
     scores = load(out / "scores.json")
     rows = join(
         edits["boundaries"],
@@ -120,8 +125,16 @@ def merge(out, facts, cuts):
             [r["time"] for r in joined["boundaries"] if r["kind"] == "cut"],
             facts["duration"],
         )
-        save_measure(out / "audio.json", sound)
+    if sound.get("onset_alignment"):
+        sound["onset_alignment"] = cut_alignment(
+            sound["onsets"],
+            [r["time"] for r in joined["boundaries"] if r["kind"] == "cut"],
+            facts["duration"],
+            0.0625,
+        )
+    save_measure(out / "audio.json", sound)
     save_measure(out / "edits.json", joined)
+    return True
 
 
 main(extra)

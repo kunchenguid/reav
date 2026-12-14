@@ -2,6 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["yt-dlp>=2025.11.12"]
 # ///
+import glob
 import hashlib
 import json
 import shutil
@@ -15,6 +16,7 @@ from urllib.parse import urlsplit
 import yt_dlp.version
 
 from core import brief, emit, load, main, parser, register, run, save
+from transcript import parse_subs
 
 
 def download(url, d, a):
@@ -77,9 +79,12 @@ def download(url, d, a):
     )
 
 
-def captions(d):
+def captions(d, info):
     rows = []
+    uploaded = info.get("subtitles") or {}
     for f in sorted(d.glob("source.*.json3")):
+        # yt-dlp prefers the uploader's track when a language has both kinds.
+        kind = "uploader" if f.name[7:-6] in uploaded else "automatic"
         for e in load(f).get("events", []):
             start = e.get("tStartMs", 0)
             parts = e.get("segs", [])
@@ -104,8 +109,20 @@ def captions(d):
                         "text": text,
                         "words": words,
                         "track": f.name,
+                        "kind": kind,
                     }
                 )
+    return rows
+
+
+def sidecars(src):
+    """Subtitle files beside a local video: VIDEO.srt, VIDEO.en.vtt and the like."""
+    rows = []
+    for f in sorted(src.parent.glob(glob.escape(src.stem) + ".*")):
+        if f.suffix.lower() in (".srt", ".vtt") and f.is_file() and not f.is_symlink():
+            rows += parse_subs(
+                f.read_text(encoding="utf8", errors="replace"), f.name, "sidecar"
+            )
     return rows
 
 
@@ -208,7 +225,7 @@ def fetch():
             "audio": any(s["codec_type"] == "audio" for s in data["streams"]),
         }
         chapters = info.get("chapters") or data["chapters"]
-        subs = captions(d)
+        subs = captions(d, info) if info else sidecars(src)
         source = (
             urlsplit(a.source)._replace(query="", fragment="").geturl()
             if info

@@ -282,11 +282,30 @@ def find_transitions(G, times, fps, scores, jump=JUMP):
     return bounds
 
 
+def change_per_second(grey, times, skip):
+    """Mean frame-to-frame change (0-255 on 64x36 grey) per whole second, frames in skip left out.
+
+    This is motion, camera moves and flicker inside shots: the frames that
+    start a boundary would otherwise dominate it.
+    """
+    if len(grey) < 2:
+        return []
+    cons = mad(grey[1:], grey[:-1])
+    sec = np.floor(np.asarray(times[1:])).astype(int)
+    keep = np.array([i + 1 not in skip for i in range(len(cons))], bool)
+    n = max(1, int(np.ceil(times[-1] + 1e-9)))
+    total = np.bincount(sec[keep], cons[keep], minlength=n)[:n]
+    count = np.bincount(sec[keep], minlength=n)[:n]
+    return [round(float(t / c), 2) if c else 0.0 for t, c in zip(total, count)]
+
+
 def detect(media, f):
-    """Scene scores and boundary rows for one video, from one decode."""
+    """Scene scores, boundary rows and change per second for one video, from one decode."""
     scores, grey = video_pass(media, f)
     fps = f["fps"] or 25
     times = [t for t, _ in scores]
+    found = find_transitions(grey, times, fps, [s for _, s in scores])
+    change = change_per_second(grey, times, set(found))
     rows = [
         {
             "time": times[i],
@@ -296,11 +315,9 @@ def detect(media, f):
             "transition_s": round(span, 3),
             "score": None if s is None else round(s, 4),
         }
-        for i, (s, kind, span, name) in sorted(
-            find_transitions(grey, times, fps, [s for _, s in scores]).items()
-        )
+        for i, (s, kind, span, name) in sorted(found.items())
     ]
-    return scores, rows
+    return scores, rows, change
 
 
 def join(rows, cuts, times, fps, duration):

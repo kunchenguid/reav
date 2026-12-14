@@ -23,11 +23,13 @@ On refusal stop: fetch already retried once. Offer a local file. Only if explici
 
 Check duration from fetch **before** measuring. Respect the requested depth. For a bare link or file, do a standard teardown unless the user has another preference.
 
-- **Quick**: overview only. Answer in chat with the form, unit, sampling coverage, strongest timecoded observations with labels and citations, one original technique to try and the key limit. Check those observations against the overview again. No additional looks, ledger, board or full report. After opening the overview and reading the form guide below, stop before optional checks.
-- **Standard**: overview plus **at most eight** drill-downs across the entire reading, not eight per lens. Then deliver the teardown.
+- **Quick**: summary and first sheets only. Answer in chat with the form, unit, sampling coverage, strongest timecoded observations with labels and citations, one original technique to try and the key limit. Check those observations against the sheets again. No additional looks, ledger, board or full report. After opening the sheets and reading the form guide below, stop before optional checks.
+- **Standard**: summary and first sheets plus **at most eight** drill-downs across the entire reading, not eight per lens. Then deliver the teardown.
 - **Deep**: uncapped, but for a source over 20 minutes ask before starting the deep pass. Offer standard instead. Stop when further looks won't change the ranking or recipe.
 
-Run `uv run "$S/measure.py" "$E"`. Read the summary, **open every overview sheet in order**, then the barcode. Report sample count and step; long videos get a sparser overview. Never claim to have watched unsampled intervals.
+Run `uv run "$S/measure.py" "$E"`. Read `summary.md` first: shot count, average and median length, pace, motion, speech, loudness, tempo, cuts against beats and words, palette changes and repeats, each with its tool's limits. Then **open every shot sheet in order** (`sheets/shots-*.jpg`: one 320 px tile per shot, more for long shots, each labelled `#shot m:ss.mmm`), then the barcode. For long takes and motion pieces, where one tile per shot hides what changes, also open the overview sheets in order (one sample a second; long videos get a sparser overview). Report tile and sample counts and the overview step. Never claim to have watched unsampled intervals.
+
+Speech arrives without asking: platform captions, else a subtitle file beside a local video or a subtitle track inside it, else a recogniser already on this computer. When the automatic captions lack punctuation, the wording comes from the uploader's captions. The summary names the source that ran, or each one tried and why none did. Nothing is downloaded for it.
 
 ## Orient by form
 
@@ -45,7 +47,7 @@ Each measured boundary names its kind (cut, dissolve, fade, wipe or move) and th
 
 ## Optional local checks
 
-When captions are absent, type matters, a camera move is uncertain or the shot list looks wrong, consult [local perception](references/perception.md). Offer only the relevant extra. Ask **before** downloading any model, including packages that bundle weights. Never run the worker directly. Use `query.py` on kept results. Check OCR and cut disagreements in frames; label motion **inferred**, never measured. Declining leaves the base workflow intact.
+When the summary has no speech and speech matters, type matters, a camera move is uncertain or the shot list looks wrong, consult [local perception](references/perception.md). Offer only the relevant extra. Ask **before** downloading any model, including packages that bundle weights. Never run the worker directly. Use `query.py` on kept results. Check OCR and cut disagreements in frames; label motion **inferred**, never measured. Declining leaves the base workflow intact.
 
 ## Optional hosted listening
 
@@ -83,7 +85,7 @@ uv run "$S/look.py" "$E" frame 56.25
 uv run "$S/look.py" "$E" frame 56.25 --crop 20 30 240 180
 ```
 
-Open the returned pictures. `shots` shows one frame per intersecting measured shot (up to 240 per request) and lists each one's number, start and transition in; `sheet` takes up to 2,400 samples. Strips show every decoded frame (maximum 30 s per call); frame takes the first frame at or after the time. Crop is x, y, width, height in rotated native pixels before aspect correction from top left. Query also accepts scores, colour, repeats, audio, captions and chapters. Each reply fits 32 KiB; narrow the range on overflow. Reuse this evidence for follow-ups; don't fetch or measure again.
+Open the returned pictures. `shots` shows one frame per intersecting measured shot (up to 240 per request) and lists each one's number, start and transition in; `sheet` takes up to 2,400 samples. Strips show every decoded frame (maximum 30 s per call); frame takes the first frame at or after the time. Crop is x, y, width, height in rotated native pixels before aspect correction from top left. Query also accepts scores, colour, repeats, audio, captions, transcript, sentences and chapters. Each reply fits 32 KiB; narrow the range on overflow. Reuse this evidence for follow-ups; don't fetch or measure again.
 
 ## Audit, then deliver
 

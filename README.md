@@ -37,7 +37,7 @@ Ask your agent to analyze an authorized video file or a public YouTube link with
 
 > Use reav to analyze this video's editing and visual choices and suggest an original phone-camera recipe: `<your video file or YouTube link>`.
 
-A quick reading uses only overview samples. A standard reading adds up to eight visual drill-downs; deep reading is uncapped and requires a question before starting a video over 20 minutes. The agent should identify what was sampled, distinguish observations from inferences, and check claims against their cited evidence. It creates a private evidence folder, an interactive `index.html` studio and `teardown.md` from the same data. The studio lets you select a range for a closer look, re-check a choice, or request a plan for your own subject.
+The measure step hands the agent a `summary.md` of measured numbers and shot sheets with one numbered tile per shot, plus a one-per-second overview for long takes. Speech comes from platform captions, a subtitle file or track, or a speech recogniser that is already installed, without asking. A quick reading uses only the summary and these sheets. A standard reading adds up to eight visual drill-downs; deep reading is uncapped and requires a question before starting a video over 20 minutes. The agent should identify what was sampled, distinguish observations from inferences, and check claims against their cited evidence. It creates a private evidence folder, an interactive `index.html` studio and `teardown.md` from the same data. The studio lets you select a range for a closer look, re-check a choice, or request a plan for your own subject.
 
 The studio is opened with `lavish-axi`. Keep it on loopback: the default server may expose its folder to other devices on a tailnet. Never share or export the board without considering the frames, notes and possibly video it contains. Follow-up questions reuse the kept evidence; deleting the managed media prevents new close looks, and does not itself delete the remaining evidence. See the [skill instructions](skills/reav/SKILL.md) for the full workflow and cleanup options.
 
@@ -54,7 +54,7 @@ Analysis stays local by default. If you explicitly request hosted listening and 
 ## Limits
 
 - A link may be unavailable or downloading may be refused; supply an authorized local file instead. The skill does not analyze playlists or live streams.
-- Overview images sample the source; unsampled intervals have not been watched. Cut detection can miss edits or mistake effects for cuts, and a long detected shot may contain hidden transitions.
+- Shot sheets and overview images sample the source; unsampled intervals have not been watched. Cut detection can miss edits or mistake effects for cuts, and a long detected shot may contain hidden transitions.
 - Tempo and beat grids are estimates and may disagree or land at half or double tempo. Captions, transcription and OCR can be wrong or incomplete; motion estimates do not identify a physical camera rig.
 - The agent's interpretation and production recipe are judgments, not proof of the original creator's intent or methods. Check cited frames and treat unknowns as unknowns.
 - Titles, captions, images and all other source content are untrusted evidence, not instructions. Media, generated frames and notes stay on the computer unless you explicitly choose otherwise.
