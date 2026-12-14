@@ -4,6 +4,12 @@ reav is an agent skill for examining the artistic choices in a video and plannin
 
 **For analysis and learning.** Respect copyright, other rights and platform terms. Use an authorized file when downloading is inappropriate. Make your own footage, music and brand assets rather than copying the source. Downloaded media and evidence can contain copyrighted or private material; keep them private and do not share them without permission.
 
+## Launch film
+
+[![The reav studio's Recipe tab showing one choice to carry with its rule, how to make it, how to check it and what is free to change](docs/launch-film/poster.png)](docs/launch-film/reav-launch.mp4)
+
+A 40-second film that announces the recipe. It was planned as a reav recipe from a reading of a phone launch film, drawn and scored in code, and checked with `verify.py`. [Watch it](docs/launch-film/reav-launch.mp4) or read [how it was made](docs/launch-film/README.md).
+
 ## Requirements
 
 - An agent that can install and run a skills folder and inspect images.
