@@ -31,7 +31,7 @@ here = Path(__file__).resolve()
 # Importing the scripts must leave no cache folder in the skill.
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(here.parents[1]))
-from recipe import choice_rules, load_recipe  # noqa: E402
+from recipe import as_planned, choice_rules, load_recipe  # noqa: E402
 
 fixture = json.loads(here.with_name("agent-327-cuts.json").read_text())
 CUTS = fixture["reference"]["cuts"]
@@ -144,6 +144,46 @@ refused(
     "at_least, at_most or both",
 )
 refused({"rules": [{"choice": "C1", "kind": "fade", "in": "hold"}]}, "kind: expected")
+
+# A made video read against its plan: a title card's on and off edges inside
+# the opening hold are not shot changes, and the hold's closing cut, measured a
+# frame early, still closes it and still opens the tail on its audio hit.
+plan = dict(
+    base,
+    fps=24,
+    shots=[
+        {"start": 0, "label": "a"},
+        {"start": 10, "label": "b"},
+        {"start": 13.5, "label": "c"},
+    ],
+    text_cards=[{"start": 2, "end": 4, "text": "TITLE"}],
+    beat_sheet=[
+        {"start": 0, "end": 10, "beat": "open"},
+        {"start": 10, "end": 13.5, "beat": "hold"},
+        {"start": 13.5, "end": 30, "beat": "tail"},
+    ],
+    rules=[
+        {"choice": "C1", "kind": "count", "in": "open", "at_most": 0},
+        {"choice": "C1", "kind": "count", "in": "hold", "at_most": 0},
+        {"choice": "C1", "kind": "sync", "in": "tail", "frames": 2, "at_least": 1},
+    ],
+    reference_spans={
+        "open": [0, 10.375],
+        "hold": [26.208, 46.583],
+        "tail": [205.917, 231.521],
+    },
+)
+with tempfile.TemporaryDirectory() as temp:
+    path = Path(temp) / "recipe.json"
+    path.write_text(json.dumps(plan))
+    r = load_recipe(path)
+made = dict(profile([2.0, 4.0, 10.0, 13.458], 24, onsets=[13.458]), shots=5)
+raw = choice_rules(r["_rules"], r["_plan_spans"], made)
+assert [x["value"] for x in raw] == [2, 1, 0], raw
+read = choice_rules(r["_rules"], r["_plan_spans"], as_planned(r, made))
+assert [(x["pass"], x["value"]) for x in read] == [(True, 0), (True, 0), (True, 1)], (
+    read
+)
 
 
 # Generated plans. Shot lengths are Agent 327's, in frames; frame rates are the

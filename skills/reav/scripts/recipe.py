@@ -390,6 +390,8 @@ def choice_rules(rules, spans, got):
     fps = got["fps"]
     cuts = [frame(c, fps) for c in got["cuts"]]
     hard = [frame(c, fps) for c in got["hard_cut_times"]]
+    # Where each hard cut falls among the spans; as_planned gives a planned time.
+    placed = [frame(c, fps) for c in got.get("hard_cut_spans", got["hard_cut_times"])]
     onsets = sorted(got["onsets"])
 
     def edges(name):
@@ -435,7 +437,7 @@ def choice_rules(rules, spans, got):
             detail = f"{n} change{'' if n == 1 else 's'} {'strictly inside' if hold else 'in'} {rule['in']}, wanted {want}"
         elif k == "sync":
             a, z, _ = edges(rule["in"])
-            inside = [c for c in hard if a <= c < z]
+            inside = [c for c, p in zip(hard, placed) if a <= p < z]
             tol = rule["frames"]
             hits = 0
             for c in inside:
@@ -557,12 +559,13 @@ def profile(root):
     return p
 
 
-def check(r, got):
-    """Pass or fail per declared claim of recipe r against measured profile got."""
-    c = r["_claims"]
-    fps = r["_fps"]
-    tol_f = c["cut_tolerance_frames"]
-    tol = tol_f / fps
+def against_plan(r, got):
+    """Measured cuts paired to recipe r's planned cuts, and those set aside.
+
+    Returns planned cut times, the sorted measured ones, {found index: planned
+    index} and the set of found indexes set aside as declared card edges.
+    """
+    tol = r["_claims"]["cut_tolerance_frames"] / r["_fps"]
     planned = r["_starts"][1:]
     found = sorted(got["cuts"])
     matched = pair(planned, found, tol)
@@ -575,6 +578,39 @@ def check(r, got):
         for j, t in enumerate(found)
         if j not in matched and any(abs(t - e) <= tol + 1e-9 for e in edges)
     }
+    return planned, found, matched, aside
+
+
+def as_planned(r, got):
+    """got as the choice rules read a video made from recipe r.
+
+    Declared card edges are not shot changes, and a cut paired to a planned one
+    is placed in its span at the planned time, so a cut planned on a beat's edge
+    that lands a frame off stays on the edge, as the hook claim reads it. A hard
+    cut's distance to an onset is still measured at its own time.
+    """
+    planned, found, matched, aside = against_plan(r, got)
+    at = {
+        t: planned[matched[j]] if j in matched else t
+        for j, t in enumerate(found)
+        if j not in aside
+    }
+    hard = [t for t in got["hard_cut_times"] if t in at]
+    return dict(
+        got,
+        cuts=sorted(at.values()),
+        hard_cut_times=hard,
+        hard_cut_spans=[at[t] for t in hard],
+    )
+
+
+def check(r, got):
+    """Pass or fail per declared claim of recipe r against measured profile got."""
+    c = r["_claims"]
+    fps = r["_fps"]
+    tol_f = c["cut_tolerance_frames"]
+    tol = tol_f / fps
+    planned, found, matched, aside = against_plan(r, got)
     shots = got["shots"] - len(aside)
     results = []
 

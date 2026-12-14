@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 from core import Arguments, emit, load, main, open_folder, register, save
-from recipe import SCOPE, check, choice_rules, load_recipe, profile
+from recipe import SCOPE, as_planned, check, choice_rules, load_recipe, profile
 
 
 def verify():
@@ -51,6 +51,12 @@ def verify():
                     f"rules: {stray[0]} has no carry row in board.json; "
                     "tie each rule to a ranked choice's carry row by its ID"
                 )
+            bare = sorted(ids - {x["choice"] for x in rules})
+            if bare:
+                raise ValueError(
+                    f"rules: the carry row {bare[0]} has no rule; give every carry "
+                    "row's check a rule, a look rule when no measurement fits"
+                )
     reference = []
     if rules:
         ref = profile(root)
@@ -72,7 +78,7 @@ def verify():
                 + ". Fix the rule or its reference_spans, never the reference."
             )
     got = profile(a.measured)
-    choices = choice_rules(rules, r["_plan_spans"], got)
+    choices = choice_rules(rules, r["_plan_spans"], as_planned(r, got))
     claims = check(r, got)
     ok = all(c["pass"] for c in claims) and all(x["pass"] is not False for x in choices)
     run = {

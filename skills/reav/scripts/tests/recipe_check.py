@@ -27,7 +27,8 @@ fail without a fault in the plan: a title card popping on and off a long flat
 take, which read as two cuts, and a shot left to the palette right after a mid
 grey, which the old palette filled with a purple of the same brightness so the
 detector saw no cut. A card that runs from a cut into a flat grey shot must
-not move that cut either. Its animatic must pass every declared claim. Two own
+not move that cut either. Its animatic must pass every declared claim, and
+its choice rules must not count a card's edges as shot changes. Two own
 colours too close in brightness to show a cut are refused before rendering, and
 so is a card set just inside a flat shot, as a round-two explainer plan had it:
 the short flat stretch it leaves reads as a fade and moves the cut.
@@ -268,6 +269,17 @@ with tempfile.TemporaryDirectory() as temp:
         check=False,
     )
     assert refused.returncode and "pace has no carry row" in refused.stderr, refused
+    bare = dict(recipe, rules=[x for x in recipe["rules"] if x["choice"] != "black"])
+    (temp / "bare.json").write_text(json.dumps(bare))
+    refused = subprocess.run(
+        ["uv", "run", scripts / "verify.py", ref, anim, "--recipe", temp / "bare.json"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert refused.returncode and "carry row black has no rule" in refused.stderr, (
+        refused
+    )
     made = call("verify", ref, anim, "--made")
     assert made["measured"]["role"] == "made" and made["pass"]
     call("board", ref)
@@ -294,6 +306,10 @@ with tempfile.TemporaryDirectory() as temp:
     measured(temp / "field-anim", tag["animatic"])
     tagged = call("verify", ref, temp / "field-anim", "--recipe", field)
     assert tagged["pass"], tagged
+    # The title card's edges inside the one take, and the second card's inside
+    # the tags, are set aside for the rules too: no change inside the hold, and
+    # the tags' seven cuts and no more.
+    assert [x["value"] for x in tagged["choices"]] == [0, 7, None], tagged["choices"]
 
     close = json.loads(field.read_text())
     close["shots"][5]["color"] = [106, 106, 106]
