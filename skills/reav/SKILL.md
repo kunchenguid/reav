@@ -114,6 +114,19 @@ Open the returned pictures. `shots` shows one frame per intersecting measured sh
 4. Produce the board and `teardown.md` from the same data. Don't skip the supported claims table, six lens groups, beat sheet, shot list or either tally. Never recommend copying footage, music or brand assets.
 5. Return paths, top takeaway and any unresolved user question. For follow-ups use kept evidence, audit new or changed claims and update both outputs together.
 
+## Check the recipe by measurement
+
+When the reading includes a recipe, write its numbers to `$E/recipe.json` in the format in [the recipe guide](references/recipe.md#the-recipe-file), then check them with reav's own tools. `W` is a new private folder beside `E` for the animatic; `A` is a new evidence folder for its measurement.
+
+```sh
+uv run "$S/animatic.py" "$E/recipe.json" "$W/animatic.mp4"
+uv run "$S/fetch.py" "$A" -- "$W/animatic.mp4" && uv run "$S/measure.py" "$A"
+uv run "$S/verify.py" "$E" "$A"
+uv run "$S/compare.py" "$E" "$A"
+```
+
+The animatic is a flat colour per shot, a click per planned beat over a low tone, the text cards, true silence where planned, at the loudness target; `animatic.edl.csv` beside it is the edit decision list. Its `plan` lines flag text cards over three words a second and a script pace more than 10% off its target. Verify reports pass or fail per declared claim: cut times within two frames, shot count, average shot length within 10%, cuts in the hook window, loudness within 1 LU, duration and, only when switched on, tempo. It exits 1 on any fail and keeps each run in `$E/verify.json`, which the studio and `teardown.md` show after the next board build. **A pass covers only the declared claims**, never likeness, story, look or sound design; say so wherever you report it. On a fail, fix the recipe and run the check again; never switch a claim off to get a pass. When the person has cut their own version, measure it in a new folder, then run verify and compare on it the same way. Compare writes `compare.md` into the second folder.
+
 ## Deliver and answer in the studio
 
 Use the shipped kit, never write or restyle HTML, CSS or JavaScript per video. `summary` is the thesis; put sampling and review limits in `coverage`. Include the beat sheet and shot list as timed rows. Use only supported IDs for ranked choices and further findings. Run:
@@ -146,6 +159,8 @@ npx -y lavish-axi poll "$E/index.html" --agent-reply "$REPLY"
 On explicit export request, warn that frames, notes and potentially the video travel with the page. `npx -y lavish-axi export "$E/index.html"` can omit large media; check the exported copy. Never run `lavish-axi share` unasked: it publishes externally.
 
 ## Cleanup
+
+Delete the animatic folder `W` and its evidence folder `A` once the check is reported, unless the person asked to keep them; `clean.py` works on `A` like any evidence folder.
 
 Only on request, preview `uv run "$S/clean.py" "$E"` then add `--confirm` to delete the managed media copy. This disables new close looks. It does not remove pictures, captions or other sensitive evidence.
 

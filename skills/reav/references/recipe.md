@@ -18,3 +18,41 @@ Use seconds on the proposed edit clock within the source duration, chronological
 - `shot_list`: `{start,end,shot,setup}`. What to capture or animate, framing, movement or hold, light or layer, sound and exit cue. Example: `{"start":0,"end":3,"shot":"A · pot overhead","setup":"Lock top-down by a window. Slide a paper leaf in from left; cut on contact. Record a separate tap."}`
 
 Replace the examples. Check continuity, achievable timing and where each choice enters; allow handles outside the edit slots. Every tier should explain how to execute this plan without requiring the next tier's equipment.
+
+## The recipe file
+
+The three tiers and both tables above are for the person. `recipe.json` in the evidence folder carries the same plan as numbers, so `animatic.py` can render it and `verify.py` can measure it. Use the same shot starts as `shot_list` and the same beats as `beat_sheet`. Times are seconds or `M:SS.mmm`.
+
+```json
+{
+  "title": "30 s product short, after the reference's pacing",
+  "fps": 30, "width": 360, "height": 640, "duration": 30,
+  "tempo_bpm": 120, "beat_offset": 0.0,
+  "loudness_lufs": -14,
+  "beat_sheet": [
+    {"start": 0, "end": 4, "beat": "Result first", "action": "Show the finished thing", "follows": "reference hook, 0:00-0:03.9 (summary.md)"}
+  ],
+  "shots": [
+    {"start": 0, "label": "hook: result first", "setup": "Overhead, locked; cut on contact"},
+    {"start": 1.0, "label": "problem"},
+    {"start": 2.5, "label": "product in hand"},
+    {"start": 4.0, "label": "demo 1"},
+    {"start": 29.5, "label": "black", "color": [0, 0, 0]}
+  ],
+  "script": {"words_per_minute": 150, "lines": [{"start": 0.3, "end": 2.4, "speaker": "you", "words": 5, "does": "names the result"}]},
+  "text_cards": [{"start": 0.1, "end": 1.0, "text": "Done in 3 s"}],
+  "silences": [{"start": 26.0, "end": 26.5}],
+  "sound_plan": ["Music lands on the cut at 4.0 s", "Drop out for half a second at 26 s"],
+  "claims": {"cut_tolerance_frames": 2, "asl_tolerance_pct": 10, "loudness_tolerance_lu": 1, "hook_window_s": 5, "tempo": false}
+}
+```
+
+- `shots`: the first starts at 0, each at least one frame after the last, and each ends where the next starts; the last ends at `duration`. A shot with `color` renders as that flat colour with no label, so a planned black is black; two neighbouring shots may not share a colour, because the animatic would then show no cut.
+- `beat_sheet`: the timed beats, with what each follows: a reference measurement with its timecode, or a design choice.
+- `script`: lines with their times and word counts, and the target words per minute measured on the reference. The animatic reports the planned pace against the target.
+- `text_cards`: wording slots and timing. Keep each to about three words a second at most; the animatic flags faster ones.
+- Sound plan: `tempo_bpm` with `beat_offset`, or an explicit `beats` list, gives the animatic its clicks; `loudness_lufs` is the target; `silences` are true silence; `sound_plan` holds the rest as lines.
+- `claims`: each check can be switched off with `false` (`cut_times`, `shot_count`, `asl`, `hook_cuts`, `loudness`, `duration`). `tempo` is off unless set to `true`, because the tempo estimate can read half or double time and reads poorly under speech. A measured cut matched to a planned one counts on the planned cut's side of the hook window's edge.
+- Keep the animatic small (such as 640 by 360, or 360 by 640 for vertical); the claims do not depend on size.
+
+The animatic's sound is a steady tone with clicks, so verify checks the overall level and silences, not loud and quiet sections or sound design. Measured structure (lengths, timings, densities) carries over; the original's content never does.
