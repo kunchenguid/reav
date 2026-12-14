@@ -38,7 +38,8 @@ S=../../skills/reav/scripts
 uv run make.py recipe.json take1 --sans NotoSans.ttf --mono HackNerdFontMono-Regular.ttf
 uv run "$S/fetch.py" m1 -- take1/reav-launch.mp4 && uv run "$S/measure.py" m1
 uv run "$S/verify.py" m1 m1 --recipe recipe.json
-uv run make.py recipe.json take2 --sans NotoSans.ttf --mono HackNerdFontMono-Regular.ttf --measured m1 --verify m1/verify.json
+uv run make.py recipe.json take2 --sans NotoSans.ttf --mono HackNerdFontMono-Regular.ttf \
+    --measured m1 --verify m1/verify.json
 uv run "$S/fetch.py" m2 -- take2/reav-launch.mp4 && uv run "$S/measure.py" m2
 uv run "$S/verify.py" m2 m2 --recipe recipe.json
 ```
