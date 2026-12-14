@@ -5,13 +5,15 @@
   "sections": [],
   "choices": [],
   "findings": [],
-  "recipe": [
-    {"name": "Phone", "kit": "", "time": "", "steps": []},
-    {"name": "Creator", "kit": "", "time": "", "steps": []},
-    {"name": "As made (estimate)", "kit": "", "time": "", "steps": []}
-  ],
+  "recipe": {
+    "premise": "",
+    "duration": 30,
+    "carry": [],
+    "toolbox": [],
+    "build": []
+  },
   "beat_sheet": [],
-  "shot_list": [],
+  "materials": [],
   "unknowns": [],
   "closer": [],
   "rechecks": []
