@@ -4,7 +4,7 @@ One directory per video. UTF-8 JSON, seconds from playback start, half-open span
 
 ## Writing and reading claims
 
-`claims.jsonl` has one object per line. `claims.py E add` reads one object from stdin; `get ID` isolates one claim with its paths and times for audit (each claim must fit 32 KiB); `check` validates the whole file and `list` returns it within the reply budget. Use the file directly for edits or a large ledger. Example for a strip from Blender Studio's *Coffee Run* (2020, CC BY 4.0):
+`claims.jsonl` has one object per line. `claims.py E add` reads one object from stdin; `get ID` isolates one claim with its paths and times for audit (each claim must fit 32 KiB); `check` validates the whole ledger, `audit` checks the [reviewed selection and counts](audit.md) against board.json and `list` returns it within the reply budget. Use the file directly for edits or a large ledger. Example for a strip from Blender Studio's *Coffee Run* (2020, CC BY 4.0):
 
 ```json
 {"id":"C1","kind":"seen","title":"A white fracture fills the frame","why":"The wipe hides the reset between runs.","evidence":"At 0:56 the bright lines spread across the outgoing image.","lens":"edit rhythm","spans":[[55.5,57]],"frames":[56.25,56.5],"paths":["sheets/55.5-57.0-strip-001.jpg"],"confidence":"high","audit":"supported"}
