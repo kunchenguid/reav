@@ -69,17 +69,37 @@ with tempfile.TemporaryDirectory() as temp:
         sections=[{"start": 7, "end": 44, "name": "First run"}],
         choices=["run", "palette", "stop"],
         findings=["repeat"],
-        beat_sheet=[{"start": 7, "end": 44, "beat": "Run", "action": "Keep moving"}],
-        shot_list=[
-            {"start": 7, "end": 44, "shot": "Side view", "setup": "Track sideways"}
+        beat_sheet=[{"start": 0, "end": 20, "beat": "Run", "action": "Keep moving"}],
+        materials=[
+            {
+                "beat": "Run",
+                "what": "A long strip of original scenery",
+                "count": 1,
+                "role": "scene",
+                "how": "One Blender scene, camera tracking sideways",
+            }
         ],
     )
-    for tier, kit, time in zip(
-        data["recipe"], ["Paper", "Layers", "Blender"], ["A day", "A week", "Unknown"]
-    ):
-        tier.update(
-            kit=kit, time=time, steps=["Pan across a strip of original scenery."]
-        )
+    data["recipe"].update(
+        premise="A courier cycles one route through a new town.",
+        duration=20,
+        toolbox=[
+            {
+                "role": "scene",
+                "use": "The route and the rider",
+                "route": "Local: Blender, run by a script",
+                "check": "The rider stays in profile",
+            }
+        ],
+        build=[
+            {
+                "step": "Render the route",
+                "role": "scene",
+                "makes": "One sideways track",
+                "check": "Open a frame a second",
+            }
+        ],
+    )
     rows = []
     for key, kind, lens, title, evidence in [
         (
@@ -149,6 +169,18 @@ with tempfile.TemporaryDirectory() as temp:
         c["audit"] = verdict
     claims(root, "verdict", "nobody", "supported", error="Unknown claim id")
     assert claims(root, "list") == rows
+    # The plan carries every ranked choice once, as a rule with no clock time in it.
+    rule = {
+        "rule": "Keep the subject in profile while the backdrop changes.",
+        "make": "One sideways camera in a Blender scene.",
+        "check": "Look at one frame per location.",
+        "free": "The subject and the route.",
+    }
+    data["recipe"]["carry"] = [dict(rule, choice=k) for k in ["run", "palette"]]
+    run(root, data, "recipe.carry: no row for stop")
+    data["recipe"]["carry"].append(dict(rule, choice="stop", rule="Stop at 0:44."))
+    run(root, data, "recipe.carry[2].rule")
+    data["recipe"]["carry"][2] = dict(rule, choice="stop")
     result = run(root, data)
     assert result["labels"]["seen"] == 3 and result["labels"]["measured"] == 1
     assert result["labels"]["inferred"] == 0 and result["audit"]["not shown"] == 1
@@ -164,28 +196,41 @@ with tempfile.TemporaryDirectory() as temp:
     outputs = [root / name for name in ["index.html", "teardown.md"]]
     good = [p.read_bytes() for p in outputs]
     run(root, dict(data, findings=["take"]), "findings[0]")
-    data["shot_list"][0]["end"] = 0
-    run(root, data, "shot_list[0].end")
+    # The beat sheet runs on the new video's 20 s clock, not the reference's.
+    data["beat_sheet"][0]["end"] = 44
+    run(root, data, "beat_sheet[0].end")
+    data["beat_sheet"][0]["end"] = 20
+    # A board written for the three human budgets stops and names what to rewrite.
+    tiers = [{"name": "Phone", "kit": "Phone", "time": "A day", "steps": ["Film it."]}]
+    run(
+        root,
+        dict(data, recipe=tiers * 3),
+        "recipe: this board has the earlier three-tier recipe",
+    )
     assert good == [p.read_bytes() for p in outputs]
 
     # A re-check may leave fewer than three choices and invalidate the whole plan.
-    data["shot_list"][0]["end"] = 44
     data["choices"] = ["run", "palette"]
+    data["recipe"]["carry"].pop()
     run(root, data, "choices")
     data["mine"] = {
         "subject": "A day at the bakery",
-        "tier": data["recipe"][0]["name"],
+        "duration": 30,
+        "tools": "local",
         "keep": [],
-        "shots": [
-            {"start": 7, "end": 44, "name": "Morning", "slot": "Pan past the ovens."}
+        "beats": [
+            {"start": 0, "end": 30, "beat": "Morning", "action": "Pan past the ovens."}
         ],
     }
-    run(root, dict(data, choices=["run", "palette", "stop"]), "keep")
+    whole = data["recipe"]["carry"] + [dict(rule, choice="stop")]
+    full = dict(data, choices=["run", "palette", "stop"])
+    run(root, dict(full, recipe=dict(data["recipe"], carry=whole)), "keep")
     data["rechecks"] = [
         {"claim": "take", "note": "The overview cannot rule out hidden cuts."}
     ]
     run(root, data, "choices")
     data["choices"].append("stop")
+    data["recipe"]["carry"].append(dict(rule, choice="stop"))
     run(root, data, "mine.keep")
     data["mine"]["keep"] = ["stop"]
     run(root, data)
@@ -200,6 +245,7 @@ with tempfile.TemporaryDirectory() as temp:
         {"claim": "stop", "note": "The overview does not establish a complete stop."}
     )
     data["withdrawn_choices"] = [data["choices"].pop()]
+    data["recipe"]["carry"].pop()
     lost = data["mine"]["keep"].pop()
     run(root, data, "mine.keep")
     data["mine"]["withdrawn_keep"] = ["take"]

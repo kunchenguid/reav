@@ -22,7 +22,7 @@ Use these exact ledger lenses and display all six groups: **edit rhythm**, **cam
 
 ## 5 · Make one like it
 
-Follow [the recipe guide](recipe.md). Three tiers, one shared **beat sheet** and **shot list**. These are plans for new material, not factual claims about the shoot. When `recipe.json` was checked, the board and `teardown.md` show each `verify.py` run with pass or fail per claim and its scope line; the builder reads them from `verify.json`, so never retype them.
+Follow [the recipe guide](recipe.md): a premise and length, one **carry** row per ranked choice (rule, make, check, free), the **toolbox**, the **build** order, then the **beat sheet** and **materials** on the new video's own clock. These are an agent's plan for new material, not factual claims about how the reference was made. When `recipe.json` was checked, the board and `teardown.md` show each `verify.py` run with pass or fail per claim and its scope line; the builder reads them from `verify.json`, so never retype them.
 
 ## 6 · What I could not tell
 
@@ -30,4 +30,4 @@ Follow [the recipe guide](recipe.md). Three tiers, one shared **beat sheet** and
 
 ## Final read
 
-Can a reader jump from the strongest choice to a specific moment and from there to a feasible instruction? Do the header and every section agree with the manifest and audit? Can the shoot run in the proposed order? Reconcile IDs, times, steps and counts across both outputs after any change. Escape untrusted text, including Markdown table separators, links and HTML. Never embed the working ledger wholesale.
+Can a reader jump from the strongest choice to a specific moment and from there to a feasible instruction? Do the header and every section agree with the manifest and audit? Does every ranked choice have a carry row whose rule holds for the new subject and length, and can the build run in its order with the tools named? Reconcile IDs, times, steps and counts across both outputs after any change. Escape untrusted text, including Markdown table separators, links and HTML. Never embed the working ledger wholesale.

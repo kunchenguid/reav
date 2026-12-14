@@ -127,10 +127,46 @@ with tempfile.TemporaryDirectory() as temp:
         beat_sheet=[
             {"start": 0, "end": 26, "beat": "Arrive", "action": "Show the place"}
         ],
-        shot_list=[{"start": 0, "end": 10, "shot": "A1", "setup": "High wide"}],
+        materials=[
+            {
+                "beat": "Arrive",
+                "what": "A high wide of the place",
+                "count": 1,
+                "role": "scene",
+                "how": "Blender, camera locked",
+            }
+        ],
     )
-    for tier in board["recipe"]:
-        tier.update(kit="Phone", time="A week", steps=["Shoot the shot list."])
+    board["recipe"].update(
+        premise="A night shift at a bakery, cut to the same pace.",
+        duration=recipe["duration"],
+        carry=[
+            {
+                "choice": key,
+                "rule": "Hold long, then break into a fast run that ends on a wide.",
+                "make": "Blender scenes rendered on the edit list.",
+                "check": "Measured: the run's changes a minute against the holds'.",
+                "free": "The subject and the number of runs.",
+            }
+            for key in board["choices"]
+        ],
+        toolbox=[
+            {
+                "role": "scene",
+                "use": "Every shot",
+                "route": "Local: Blender",
+                "check": "Frame count matches the edit list",
+            }
+        ],
+        build=[
+            {
+                "step": "Render the edit list",
+                "role": "scene",
+                "makes": "All shots",
+                "check": "verify.py passes",
+            }
+        ],
+    )
     (ref / "board.json").write_text(json.dumps(board))
     (ref / "claims.jsonl").write_text(
         "".join(

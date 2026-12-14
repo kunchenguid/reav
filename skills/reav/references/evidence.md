@@ -26,16 +26,16 @@ Fetch starts `board.json` at `{}` (unwritten). Replace with the filled starter i
 
 - `form`, `summary`, `coverage`: plain text. Keep summary to one sentence. State unit, rationale, budget, samples, step, drill-down count and ranges and review limitations in coverage. Older boards without coverage get the sample count and step only. `sections`: chronological nonoverlapping `{start,end,name}` objects. Optional `kind` is a text category.
 - `choices`: three to six supported claim IDs in rank order. `findings`: additional supported IDs, grouped by ledger lens when displayed. `unknowns`: strings. Audit every row before building. Count labels on supported rows and verdicts across all rows.
-- `recipe`: three `{name,kit,time,steps}` tiers; first three fields are strings, steps an ordered array of strings.
-- `beat_sheet`: chronological, nonoverlapping `{start,end,beat,action}` rows. `shot_list`: chronological, nonoverlapping `{start,end,shot,setup}` rows. Both tables take seconds and plain text.
+- `recipe`: `{premise,duration,carry,toolbox,build}` ([guide](recipe.md#the-plan-recipe)). Premise is text; duration the new video's length in seconds (1 to 3600). `carry`: exactly one `{choice,rule,make,check,free}` row per ID in `choices`, all text; a rule holding a clock time such as `0:32` is refused. `toolbox`: one or more `{role,use,route,check}` rows with distinct roles from `scene`, `stills`, `motion`, `voice`, `music`, `type` and `edit`. `build`: one or more ordered `{step,role,makes,check}` rows; role is `plan`, `check` or a toolbox role.
+- `beat_sheet`: chronological, nonoverlapping `{start,end,beat,action}` rows within `recipe.duration`, on the new video's clock. `materials`: one or more `{beat,what,count,role,how}` rows; beat names a beat_sheet beat, count is a positive whole number, role a toolbox role. A board in the earlier shape (a list of three recipe tiers, `shot_list`, or `mine` with `tier` or `shots`) stops the build, naming the field to rewrite from the starter.
 - `closer`: `{start,end,src,caption}` entries; src is a kept picture path. `rechecks`: `{claim,note}` entries by ID.
-- Optional `mine`: `{subject,tier,keep,shots}`. Subject is text, tier a recipe name, keep an array of choices' IDs, shots an array of `{start,end,name,slot}` where slot describes the original footage to shoot for that time range.
+- Optional `mine`: `{subject,duration,tools,keep,beats}`. Subject is text, duration its own length in seconds, tools `local` or `cloud`, keep an array of choices' IDs, beats chronological `{start,end,beat,action}` rows within that duration.
 
 ## Recipe check
 
 `recipe.json` is the plan as numbers ([format](recipe.md#the-recipe-file)). `verify.py` writes `verify.json` beside it: `{runs}`, newest first, one run per recipe version and measured folder, at most 12. Each run holds `recipe` (file name), `recipe_sha256`, `measured` (`id`, `title`, `folder`), `pass`, `claims` (`{claim,pass,detail}`) and `scope`. The board build marks a run whose recipe is not the current `recipe.json`. `compare.py A B` writes `compare.md` into B. These files are registered, so folder removal keeps working.
 
-After a withdrawal only: retain the audited row and its `rechecks` entry, but remove its ID from choices, findings and `mine.keep`. Record former ranked IDs in `withdrawn_choices`, and only those also removed from this plan in `mine.withdrawn_keep`. Omit these arrays otherwise. Each distinct withdrawn rank must have a failed re-check and can account for one missing choice below three. A failed further finding never counts. If no kept ID remains, use `keep: []` with the lost IDs in `mine.withdrawn_keep` and retain the shots as a draft needing revision. Clear obsolete withdrawals on reinstatement or plan replacement. Both outputs mark these exceptions; first drafts still require three to six choices and at least one kept choice for a plan.
+After a withdrawal only: retain the audited row and its `rechecks` entry, but remove its ID from choices, findings, its `recipe.carry` row and `mine.keep`. Record former ranked IDs in `withdrawn_choices`, and only those also removed from this plan in `mine.withdrawn_keep`. Omit these arrays otherwise. Each distinct withdrawn rank must have a failed re-check and can account for one missing choice below three. A failed further finding never counts. If no kept ID remains, use `keep: []` with the lost IDs in `mine.withdrawn_keep` and retain the beats as a draft needing revision. Clear obsolete withdrawals on reinstatement or plan replacement. Both outputs mark these exceptions; first drafts still require three to six choices and at least one kept choice for a plan.
 
 ## Kept files
 
@@ -59,3 +59,5 @@ Run `uv run scripts/tests/agent327.py SOURCE` with the link in `scripts/tests/ag
 Run `uv run scripts/tests/join.py` to check the TransNetV2 join and shot builder on every small case; it needs no media.
 
 Run `uv run scripts/tests/studio.py E` on a measured Coffee Run folder to check the generator against real evidence in a temporary copy without the video.
+
+Run `uv run scripts/tests/tools.py` to check the tools report with stand-in programs; it needs no media, Blender, model or network.

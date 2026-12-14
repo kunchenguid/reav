@@ -107,6 +107,7 @@ def ledger(root, duration):
 def content(root, duration, sheets):
     b = load(root / "board.json")
     fields(b, "board", "form summary")
+    earlier(b)
     b.setdefault(
         "coverage",
         f"{sheets['count']} overview samples, {sheets['step']} s step. Review scope not recorded.",
@@ -125,7 +126,7 @@ def content(root, duration, sheets):
                 "findings",
                 "recipe",
                 "beat_sheet",
-                "shot_list",
+                "materials",
                 "unknowns",
                 "closer",
                 "rechecks",
@@ -134,12 +135,7 @@ def content(root, duration, sheets):
             "board." + key,
             "unexpected field",
         )
-    for key, names in [
-        ("sections", "name"),
-        ("beat_sheet", "beat action"),
-        ("shot_list", "shot setup"),
-    ]:
-        timed(b.get(key), key, duration, names, True)
+    timed(b.get("sections"), "sections", duration, "name", True)
     strings(b, "unknowns")
     rows = ledger(root, duration)
     supported = {k: c for k, c in rows.items() if c["audit"] == "supported"}
@@ -173,18 +169,12 @@ def content(root, duration, sheets):
         )
     for i, c in enumerate(timed(b.get("closer"), "closer", duration, "src caption")):
         picture(root, c["src"], f"closer[{i}].src")
-    tiers = array(b.get("recipe"), "recipe", 3)
-    require(len(tiers) == 3, "recipe", "expected three tiers")
-    for i, r in enumerate(tiers):
-        fields(r, f"recipe[{i}]", "name kit time")
-        for j, s in enumerate(array(r.get("steps"), f"recipe[{i}].steps", 1)):
-            text(s, f"recipe[{i}].steps[{j}]")
-    names = {r["name"] for r in tiers}
-    require(len(names) == 3, "recipe.name", "expected distinct tiers")
+    recipe(b, choices)
     if "mine" in b:
         m = b["mine"]
-        fields(m, "mine", "subject tier")
-        require(m["tier"] in names, "mine.tier", "unknown recipe")
+        fields(m, "mine", "subject")
+        require(m.get("tools") in TOOLS, "mine.tools", "expected local or cloud")
+        length = number(m.get("duration"), "mine.duration", 1, LONGEST)
         keep = strings(m, "keep")
         lost = strings(m, "withdrawn_keep") if "withdrawn_keep" in m else []
         require(
@@ -199,14 +189,14 @@ def content(root, duration, sheets):
                 "expected at least one ranked ID unless withdrawn on re-check",
             )
             b["revision"] = (
-                "My version needs revision. A re-check withdrew the last kept choice. These shots are a draft."
+                "My version needs revision. A re-check withdrew the last kept choice. These beats are a draft."
             )
         require(
             set(keep) <= set(choices) and len(set(keep)) == len(keep),
             "mine.keep",
             "expected distinct ranked IDs",
         )
-        timed(m.get("shots"), "mine.shots", duration, "name slot", True)
+        timed(m.get("beats"), "mine.beats", length, "beat action", True)
     b["claims"] = [supported[k] for k in choices]
     b["findings"] = [supported[k] for k in findings]
     labels = Counter(c["kind"] for c in supported.values())
@@ -228,6 +218,93 @@ def content(root, duration, sheets):
         for k, c in supported.items()
     ]
     return b
+
+
+ROLES = ["scene", "stills", "motion", "voice", "music", "type", "edit"]
+TOOLS = ["local", "cloud"]
+LONGEST = 3600
+# A clock reading such as 0:32 or 1:02.5 names one moment of one video; a rule
+# must hold for another subject at another length, so it may not carry one.
+TIMECODE = re.compile(r"\b\d{1,2}:[0-5]\d\b")
+STARTER = "assets/board.json and references/recipe.md"
+
+
+def earlier(b):
+    """Stop a board written for the three human budgets, naming what to rewrite."""
+    old = None
+    if isinstance(b.get("recipe"), list):
+        old = "recipe"
+    elif "shot_list" in b:
+        old = "shot_list"
+    elif isinstance(b.get("mine"), dict) and (
+        "tier" in b["mine"] or "shots" in b["mine"]
+    ):
+        old = "mine"
+    require(
+        old is None,
+        old or "",
+        "this board has the earlier three-tier recipe, which reav no longer builds; "
+        f"rewrite recipe, beat_sheet, materials and mine from {STARTER}",
+    )
+
+
+def recipe(b, choices):
+    """The agent's plan: one carry row per ranked choice, a toolbox, a build order."""
+    r = b.get("recipe")
+    fields(r, "recipe", "premise")
+    for key in r:
+        require(
+            key in ["premise", "duration", "carry", "toolbox", "build"],
+            "recipe." + key,
+            "unexpected field",
+        )
+    length = number(r.get("duration"), "recipe.duration", 1, LONGEST)
+    carried = []
+    for i, row in enumerate(array(r.get("carry"), "recipe.carry")):
+        label = f"recipe.carry[{i}]"
+        fields(row, label, "choice rule make check free")
+        require(row["choice"] in choices, label + ".choice", "expected a ranked ID")
+        require(
+            not TIMECODE.search(row["rule"]),
+            label + ".rule",
+            "a rule states a relationship, not a time in this video; "
+            "write it so it holds for another subject and length",
+        )
+        carried.append(row["choice"])
+    require(
+        len(set(carried)) == len(carried),
+        "recipe.carry",
+        "expected one row per ranked choice",
+    )
+    missing = [k for k in choices if k not in carried]
+    require(not missing, "recipe.carry", "no row for " + ", ".join(missing))
+    roles = []
+    for i, row in enumerate(array(r.get("toolbox"), "recipe.toolbox", 1)):
+        label = f"recipe.toolbox[{i}]"
+        fields(row, label, "role use route check")
+        require(row["role"] in ROLES, label + ".role", "expected " + ", ".join(ROLES))
+        roles.append(row["role"])
+    require(len(set(roles)) == len(roles), "recipe.toolbox", "expected distinct roles")
+    for i, row in enumerate(array(r.get("build"), "recipe.build", 1)):
+        label = f"recipe.build[{i}]"
+        fields(row, label, "step role makes check")
+        require(
+            row["role"] in ["plan", *roles, "check"],
+            label + ".role",
+            "expected plan, check or a toolbox role",
+        )
+    beats = timed(b.get("beat_sheet"), "beat_sheet", length, "beat action", True)
+    names = {row["beat"] for row in beats}
+    for i, row in enumerate(array(b.get("materials"), "materials", 1)):
+        label = f"materials[{i}]"
+        fields(row, label, "beat what role how")
+        require(row["beat"] in names, label + ".beat", "expected a beat_sheet beat")
+        require(
+            type(row.get("count")) is int and row["count"] > 0,
+            label + ".count",
+            "expected a positive whole number",
+        )
+        require(row["role"] in roles, label + ".role", "expected a toolbox role")
 
 
 def checks(root):
@@ -261,15 +338,6 @@ def lanes(root, manifest, board, duration):
         return load(root / "measures" / f"{key}.json")
 
     result = [{"type": "segments", "label": "Structure", "items": board["sections"]}]
-    if "mine" in board:
-        result.append(
-            {
-                "type": "segments",
-                "label": "Draft" if board.get("revision") else "My version",
-                "cls": "mine",
-                "items": board["mine"]["shots"],
-            }
-        )
     picture(root, manifest.get("barcode"), "barcode")
     result.append({"type": "image", "label": "Colour", "src": manifest["barcode"]})
     visual = measure("visual")
@@ -506,26 +574,52 @@ def markdown(d):
         "Structure", ["Time", "Section"], ((span(s), s["name"]) for s in d["sections"])
     )
     heading("Make one like it")
-    for r in d["recipe"]:
+    r = d["recipe"]
+    titles = {c["id"]: c["title"] for c in d["claims"]}
+    out.extend(
+        [
+            md(r["premise"]),
+            "",
+            f"Length of the new video: {tc(r['duration'])}. Every time below is on its clock.",
+            "",
+            "### Choices to carry",
+            "",
+        ]
+    )
+    for row in r["carry"]:
         out.extend(
             [
-                "### " + md(r["name"]),
+                f"**{md(row['choice'])} · {md(titles[row['choice']])}**",
                 "",
-                f"Kit: {md(r['kit'])} · Time: {md(r['time'])}",
+                "- Rule: " + md(row["rule"]),
+                "- Make: " + md(row["make"]),
+                "- Check: " + md(row["check"]),
+                "- Free: " + md(row["free"]),
                 "",
             ]
         )
-        out.extend(f"{i}. {md(s)}" for i, s in enumerate(r["steps"], 1))
-        out.append("")
+    table(
+        "Toolbox",
+        ["Role", "Use", "Route", "Check"],
+        ((t["role"], t["use"], t["route"], t["check"]) for t in r["toolbox"]),
+    )
+    heading("Build order")
+    out.extend(
+        f"{i}. {md(b['step'])} ({md(b['role'])}): {md(b['makes'])} Check: {md(b['check'])}"
+        for i, b in enumerate(r["build"], 1)
+    )
     table(
         "Beat sheet",
         ["Time", "Beat", "Action"],
         ((span(s), s["beat"], s["action"]) for s in d["beat_sheet"]),
     )
     table(
-        "Shot list",
-        ["Time", "Shot", "Setup"],
-        ((span(s), s["shot"], s["setup"]) for s in d["shot_list"]),
+        "Materials",
+        ["Beat", "What", "Count", "Role", "How"],
+        (
+            (m["beat"], m["what"], str(m["count"]), m["role"], m["how"])
+            for m in d["materials"]
+        ),
     )
     if d["verify"]:
         heading("Recipe check")
@@ -552,13 +646,16 @@ def markdown(d):
         heading("My version")
         if "revision" in d:
             out.extend([d["revision"], ""])
+        tools = "local tools only" if m["tools"] == "local" else "cloud allowed"
         out.append(
-            md(f"{m['subject']} · {m['tier']} · Keep: {', '.join(m['keep']) or 'none'}")
+            md(
+                f"{m['subject']} · {tc(m['duration'])} · {tools} · Keep: {', '.join(m['keep']) or 'none'}"
+            )
         )
         table(
-            "My shots",
-            ["Time", "Shot", "Slot"],
-            ((span(s), s["name"], s["slot"]) for s in m["shots"]),
+            "My beats",
+            ["Time", "Beat", "Action"],
+            ((span(s), s["beat"], s["action"]) for s in m["beats"]),
         )
     if d["closer"]:
         heading("Closer looks")

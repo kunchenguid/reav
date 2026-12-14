@@ -31,7 +31,6 @@
   const st = {
     t: 0,
     tab: "choices",
-    tier: 0,
     claim: null,
     sel: null,
     view: [0, DUR],
@@ -51,7 +50,6 @@
         validRange(old.view) &&
         (!old.sel || validRange(old.sel)) &&
         Number.isFinite(old.t) &&
-        [0, 1, 2].includes(old.tier) &&
         [0.25, 0.5, 1].includes(old.rate)
       ) {
         for (const key of Object.keys(st)) if (Object.hasOwn(old, key)) st[key] = old[key];
@@ -637,59 +635,52 @@
     }
   });
 
-  function schedule(title, rows, first, second) {
-    return `<details><summary>${title}</summary><table><thead><tr><th>Time</th><th>${first}</th><th>${second}</th></tr></thead><tbody>${rows.map((s) => `<tr><td><button class="tc" data-span="${s.start},${s.end}">${fmt(s.start)}–<br>${fmt(s.end)}</button></td><td>${rich(s[first])}</td><td>${rich(s[second])}</td></tr>`).join("")}</tbody></table></details>`;
+  /* Plan tables run on the new video's own clock, so their times are plain text, never seek controls. */
+  function clock(title, rows) {
+    return `<details><summary>${title}</summary><table><thead><tr><th>Time</th><th>Beat</th><th>Action</th></tr></thead><tbody>${rows.map((s) => `<tr><td class="mono">${fmt(s.start)}–<br>${fmt(s.end)}</td><td>${esc(s.beat)}</td><td>${esc(s.action)}</td></tr>`).join("")}</tbody></table></details>`;
   }
-  /* Recipe: three tiers, then the form that asks for a plan of your own. */
-  const tiers = D.recipe || [];
+  /* Recipe: how an agent makes a new video that carries the ranked choices, then the form that asks for one. */
+  const R = D.recipe,
+    titles = Object.fromEntries(D.claims.map((c) => [c.id, c.title]));
   $("pane-recipe").innerHTML =
-    `<p class="lede">How to make a video like this one. A recipe is the agent's judgement, not a measurement.</p>
-  <div class="seg wide" id="tiers" role="group" aria-label="Recipe tier">${tiers.map((r, i) => `<button type="button" data-tier="${i}">${esc(r.name)}</button>`).join("")}</div>
-  <div id="tier"></div>
-  ${schedule("Beat sheet", D.beat_sheet, "beat", "action")}
-  ${schedule("Shot list", D.shot_list, "shot", "setup")}
+    `<p class="lede">How an agent could make a new video with the same choices. A recipe is the agent's judgement, not a measurement.</p>
+  <p class="premise">${esc(R.premise)} <span class="mono">${fmt(R.duration)}</span></p>
+  <h2>Choices to carry</h2>
+  <ol class="carry">${R.carry.map((c) => `<li><p class="carry-head"><span class="mono">${esc(c.choice)}</span> ${esc(titles[c.choice] || "")}</p><dl class="meta"><dt>Rule</dt><dd>${esc(c.rule)}</dd><dt>Make</dt><dd>${esc(c.make)}</dd><dt>Check</dt><dd>${esc(c.check)}</dd><dt>Free</dt><dd>${esc(c.free)}</dd></dl></li>`).join("")}</ol>
+  <h2>Toolbox</h2>
+  <dl class="meta toolbox">${R.toolbox.map((t) => `<dt>${esc(t.role)}</dt><dd>${esc(t.use)}<br><span class="route">${esc(t.route)}</span><br><small>Check: ${esc(t.check)}</small></dd>`).join("")}</dl>
+  <h2>Build order</h2>
+  <ol class="steps">${R.build.map((b) => `<li><span><b>${esc(b.step)}</b> <small class="mono">${esc(b.role)}</small><br>${esc(b.makes)}<br><small>Check: ${esc(b.check)}</small></span></li>`).join("")}</ol>
+  ${clock("Beat sheet", D.beat_sheet)}
+  <details><summary>Materials</summary><table><thead><tr><th>Beat</th><th>What</th><th>Count</th><th>Role · how</th></tr></thead><tbody>${D.materials.map((m) => `<tr><td>${esc(m.beat)}</td><td>${esc(m.what)}</td><td class="mono">${m.count}</td><td>${esc(m.role)} · ${esc(m.how)}</td></tr>`).join("")}</tbody></table></details>
   ${(D.verify || []).map((v) => `<details class="verify" ${v.current ? "open" : ""}><summary>Recipe check · ${v.pass ? "pass" : "fail"} · ${esc(v.measured.title)}</summary><p class="lede">${esc(v.recipe)} measured in ${esc(v.measured.folder)}${v.current ? "" : ", an earlier or other recipe than recipe.json"}.</p><table><thead><tr><th>Result</th><th>Claim</th><th>Measured</th></tr></thead><tbody>${v.claims.map((c) => `<tr><td class="${c.pass ? "ok" : "bad"}">${c.pass ? "Pass" : "Fail"}</td><td>${esc(c.claim)}</td><td>${esc(c.detail)}</td></tr>`).join("")}</tbody></table><p class="lede">${esc(v.scope)}</p></details>`).join("")}
   <form id="mine-form" data-lavish-question="plan-mine" ${D.claims.length ? "" : "hidden"}>
     <h2>Plan my version</h2>
     <div class="field"><label for="subject">What is your video about?</label><input type="text" id="subject" name="subject" placeholder="A day at my bakery" autocomplete="off"></div>
+    <div class="field"><label for="length">How long, in seconds?</label><input type="number" id="length" name="length" min="1" max="3600" step="1" value="${Math.round(R.duration)}"></div>
+    <fieldset class="keep"><legend class="eyebrow">Tools</legend><label class="check"><input type="radio" name="tools" value="local" checked><span>Local tools only</span></label><label class="check"><input type="radio" name="tools" value="cloud"><span>Cloud allowed, asking before any spend</span></label></fieldset>
     <div class="keep"><span class="eyebrow">Keep these choices</span>${D.claims.map((c) => `<label class="check"><input type="checkbox" name="keep" value="${esc(c.id)}"><span>${esc(c.title)}</span></label>`).join("")}</div>
     <div class="row"><button type="submit" class="btn primary">Plan my version</button><span class="status" id="mine-status"></span></div>
   </form>`;
-  function drawTier() {
-    const r = tiers[st.tier] || tiers[0];
-    if (!r) return;
-    $("tiers")
-      .querySelectorAll("button")
-      .forEach((b) => b.setAttribute("aria-pressed", +b.dataset.tier === st.tier));
-    $("tier").innerHTML =
-      `<dl class="meta">${r.kit ? `<dt>Kit</dt><dd>${rich(r.kit)}</dd>` : ""}${r.time ? `<dt>Time</dt><dd>${rich(r.time)}</dd>` : ""}</dl><ol class="steps">${r.steps.map((s) => `<li><span>${rich(s)}</span></li>`).join("")}</ol>`;
-  }
-  $("tiers").addEventListener("click", (e) => {
-    const b = e.target.closest("button");
-    if (b) {
-      st.tier = +b.dataset.tier;
-      drawTier();
-      save();
-    }
-  });
   $("mine-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget),
       keep = f.getAll("keep"),
       subject = String(f.get("subject") || "").trim(),
-      tier = (tiers[st.tier] || {}).name;
-    if (!subject || !keep.length) {
-      $("mine-status").textContent = "Name your subject and tick at least one choice.";
+      duration = Number(f.get("length")),
+      tools = f.get("tools") === "cloud" ? "cloud" : "local";
+    if (!subject || !keep.length || !(duration >= 1 && duration <= 3600)) {
+      $("mine-status").textContent = "Name your subject, give a length from 1 to 3600 s and tick at least one choice.";
       return;
     }
     $("mine-status").textContent = ask(
-      `Plan my own video about "${subject}" at the "${tier}" tier, keeping these choices: ${keep.join(", ")}. Put a shot list on the board.`,
+      `Plan my own ${duration} s video about "${subject}" with ${tools === "cloud" ? "cloud tools allowed" : "local tools only"}, keeping these choices: ${keep.join(", ")}. Put its beats on the board.`,
       {
         tag: "reav-plan-mine",
         queueKey: "plan-mine",
         text: "Plan my version",
         element: e.currentTarget,
-        data: { subject, tier, keep },
+        data: { subject, duration, tools, keep },
       },
     );
   });
@@ -731,10 +722,11 @@
     if (b) st.look === +b.dataset.look ? closeLook() : openLook(+b.dataset.look);
   });
 
-  /* My version: the answer to the plan form, laid against the original's structure. */
+  /* My version: the answer to the plan form, on the new video's own clock. */
   if (D.mine) {
+    const M = D.mine;
     $("pane-mine").innerHTML =
-      `${D.revision ? `<p class="thesis">${esc(D.revision)}</p>` : ""}<p class="lede">${rich(D.mine.subject)} · ${esc(D.mine.tier)} · Keep: ${D.mine.keep.map(esc).join(", ") || "none"}</p><ol class="shots">${D.mine.shots.map((s) => `<li><span class="slot mono"><button type="button" class="tc" data-span="${s.start},${s.end}">${fmt(s.start)}–${fmt(s.end)}</button><small>${rich(s.name)}</small></span><span>${rich(s.slot)}</span></li>`).join("")}</ol>`;
+      `${D.revision ? `<p class="thesis">${esc(D.revision)}</p>` : ""}<p class="lede">${esc(M.subject)} · ${fmt(M.duration)} · ${M.tools === "cloud" ? "cloud allowed" : "local tools only"} · Keep: ${M.keep.map(esc).join(", ") || "none"}</p><p class="lede">Times are on the new video's clock.</p><ol class="shots">${M.beats.map((s) => `<li><span class="slot mono">${fmt(s.start)}–${fmt(s.end)}<small>${esc(s.beat)}</small></span><span>${esc(s.action)}</span></li>`).join("")}</ol>`;
   }
 
   document.addEventListener("click", (e) => {
@@ -776,7 +768,6 @@
   /* ---- first draw, then put back what the person had open ---- */
   if (!Number.isInteger(st.look) || !D.closer[st.look]) st.look = null;
   if (!hasVideo) noVideo();
-  drawTier();
   drawRate();
   drawLooks();
   setView(st.view[0], st.view[1]);

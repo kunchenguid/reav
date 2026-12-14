@@ -1,0 +1,76 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+"""tools.py reports what a computer has for making a video, and never a key's value.
+
+A recipe's toolbox starts from this report, so a program it misses or invents
+sends the agent down the wrong route, and a key value in its output would land
+in the agent's transcript. Stand-in programs on a scratch PATH play the real
+ones; nothing here needs Blender, a model or the network.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+script = Path(__file__).resolve().parents[1] / "tools.py"
+SECRET = "sk-test-0123456789abcdef"
+
+
+def stand_in(folder, name, line):
+    path = folder / name
+    path.write_text(f"#!/bin/sh\necho '{line}'\n")
+    path.chmod(0o755)
+    return path
+
+
+def report(path, **env):
+    result = subprocess.run(
+        [sys.executable, script, "--folder", path],
+        env={"PATH": str(path), "HOME": os.environ.get("HOME", "/"), **env},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert SECRET not in result.stdout + result.stderr
+    return json.loads(result.stdout)
+
+
+with tempfile.TemporaryDirectory() as temp:
+    bin_ = Path(temp) / "bin"
+    bin_.mkdir()
+    stand_in(bin_, "ffmpeg", "ffmpeg version 7.1 stand-in")
+    stand_in(bin_, "say", "")
+    stand_in(bin_, "ollama", "")
+
+    got = report(bin_, OPENAI_API_KEY=SECRET, ACME_VIDEO_API_KEY=SECRET)
+    assert got["programs"]["ffmpeg"] == {
+        "path": str(bin_ / "ffmpeg"),
+        "version": "ffmpeg version 7.1 stand-in",
+    }, got["programs"]["ffmpeg"]
+    assert got["programs"]["ffprobe"] is None and got["programs"]["sox"] is None
+    assert got["roles"]["voice"] == ["say"] and got["roles"]["music"] == []
+    assert got["roles"]["edit"] == ["ffmpeg"] and got["runners"] == ["ollama"]
+    assert got["keys"]["OPENAI_API_KEY"] is True
+    assert got["keys"]["GEMINI_API_KEY"] is False
+    assert got["other_keys"] == ["ACME_VIDEO_API_KEY"]
+    assert got["disk_free_gb"] >= 0
+
+    # Blender kept outside PATH, such as unpacked into a scratch folder, is found
+    # through REAV_BLENDER and fills both 3D roles.
+    apart = Path(temp) / "blender-4"
+    apart.mkdir()
+    blender = stand_in(apart, "blender", "Blender 4.2.0 stand-in")
+    got = report(bin_, REAV_BLENDER=str(blender), OPENAI_API_KEY="")
+    assert got["programs"]["blender"] == {
+        "path": str(blender),
+        "version": "Blender 4.2.0 stand-in",
+    }, got["programs"]["blender"]
+    assert got["roles"]["scene"] == ["blender"] and "blender" in got["roles"]["motion"]
+    assert got["keys"]["OPENAI_API_KEY"] is False
+
+print("tools report passed")

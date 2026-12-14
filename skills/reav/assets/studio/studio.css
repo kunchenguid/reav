@@ -42,7 +42,6 @@ p{margin:0}
 .seg button{border:0;background:none;height:22px;padding:0 9px;border-radius:4px;color:var(--fg2);font-size:12px;white-space:nowrap}
 .seg button:hover{color:var(--fg)}
 .seg button[aria-pressed=true]{background:var(--hover);color:var(--fg)}
-.seg.wide{display:flex}.seg.wide button{flex:1}
 .tc{font-family:var(--mono);font-size:.92em;background:none;border:0;padding:0;color:inherit;border-bottom:1px dotted var(--fg3);line-height:1.2}
 .tc:hover{color:var(--accent);border-bottom-color:var(--accent)}
 .status{font-size:12px;color:var(--fg2)}
@@ -116,7 +115,7 @@ p{margin:0}
 .steps li{counter-increment:s;display:grid;grid-template-columns:24px 1fr;padding:9px 0;border-top:1px solid var(--line)}
 .steps li::before{content:counter(s,decimal-leading-zero);color:var(--fg3);font:11px var(--mono);padding-top:2px}
 .field label{display:block;font-size:12px;color:var(--fg2);margin-bottom:5px}
-input[type=text]{width:100%;height:30px;background:var(--app);border:1px solid var(--line2);border-radius:5px;padding:0 9px}
+input[type=text],input[type=number]{width:100%;height:30px;background:var(--app);border:1px solid var(--line2);border-radius:5px;padding:0 9px}
 input[type=text]::placeholder{color:var(--fg3)}
 .check{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--fg2);padding:3px 0}
 .check input{appearance:none;-webkit-appearance:none;width:14px;height:14px;flex:none;margin:2px 0 0;border:1px solid var(--line2);border-radius:3px;background:var(--app);display:grid;place-items:center}
@@ -125,6 +124,19 @@ input[type=text]::placeholder{color:var(--fg3)}
 #mine-form{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
 #mine-form h2{margin-top:0}
 .keep{margin:12px 0 12px}
+fieldset.keep{border:0;padding:0}
+.check input[type=radio]{border-radius:50%}
+.check input[type=radio]:checked::after{width:6px;height:6px;border:0;border-radius:50%;background:#08111f;transform:none}
+.premise{font-size:13px;line-height:1.45;margin-bottom:4px}
+.premise .mono{color:var(--fg3);font-size:11px}
+.carry{list-style:none;margin:0;padding:0}
+.carry li{padding:9px 0;border-top:1px solid var(--line)}
+.carry li:first-child{border-top:0}
+.carry-head{font-size:12.5px;font-weight:500}
+.carry-head .mono{color:var(--fg3);font-size:11px;margin-right:4px}
+.carry .meta{margin-top:6px}
+.toolbox dd small,.steps small{color:var(--fg3)}
+.route{color:var(--fg)}
 
 .looks{list-style:none;margin:0 -8px;padding:0}
 .look-row{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:8px}
@@ -163,8 +175,6 @@ input[type=text]::placeholder{color:var(--fg3)}
 .sg.tq{background:#202023;color:var(--fg3)}
 .sg:empty{padding:0;min-width:1px;background:var(--fg3)}
 .sg.tight{color:transparent;padding:0}
-.mine .sg{background:transparent;box-shadow:inset 0 0 0 1px var(--line2);color:var(--fg2)}
-.mine .sg.tight{color:transparent}
 .tk{position:absolute;bottom:0;width:1px;background:var(--fg2)}
 .strong .tk{background:var(--fg);width:1.5px}
 .quiet .tk{background:var(--fg3);opacity:.75}
@@ -208,7 +218,6 @@ th,td{text-align:left;vertical-align:top;padding:6px 5px 6px 0;border-top:1px so
 th{text-transform:capitalize;color:var(--fg2);font-weight:500}
 th:first-child{width:24%}th:nth-child(2){width:30%}
 .frames{display:grid;grid-template-columns:repeat(auto-fit,minmax(28%,1fr))}
-.seg.wide button{height:auto;min-height:22px;white-space:normal;min-width:0;padding:3px}
 .vnote{background:var(--stage);color:var(--fg2);padding:2px 5px}
 .look-cap{max-height:40%;overflow:auto}
 .tl-head{height:auto;min-height:38px;flex-wrap:wrap;padding-block:5px}
