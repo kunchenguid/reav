@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory() as temp:
         "version": "ffmpeg version 7.1 stand-in",
     }, got["programs"]["ffmpeg"]
     assert got["programs"]["ffprobe"] is None and got["programs"]["sox"] is None
-    assert got["roles"]["voice"] == ["say"] and got["roles"]["music"] == []
+    assert got["roles"]["voice"] == ["say"] and got["roles"]["music"] == ["ffmpeg"]
     assert got["roles"]["edit"] == ["ffmpeg"] and got["runners"] == ["ollama"]
     assert got["keys"]["OPENAI_API_KEY"] is True
     assert got["keys"]["GEMINI_API_KEY"] is False

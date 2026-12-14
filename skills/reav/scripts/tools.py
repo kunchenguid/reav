@@ -18,13 +18,14 @@ from pathlib import Path
 
 from core import Arguments, emit, main
 
-# Programs by the role they can fill. A program may serve two roles.
+# Programs by the role they can fill. A program may serve several roles: ffmpeg
+# draws pictures and moves them with its filters and makes tones with its sources.
 ROLES = {
     "scene": ["blender"],
-    "stills": ["comfy", "magick"],
-    "motion": ["blender", "comfy"],
+    "stills": ["comfy", "magick", "ffmpeg"],
+    "motion": ["blender", "comfy", "ffmpeg"],
     "voice": ["say", "espeak-ng", "espeak", "piper"],
-    "music": ["sox", "fluidsynth"],
+    "music": ["sox", "fluidsynth", "ffmpeg"],
     "type": ["magick", "ffmpeg"],
     "edit": ["ffmpeg", "ffprobe"],
 }

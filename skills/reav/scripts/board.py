@@ -231,20 +231,21 @@ STARTER = "assets/board.json and references/recipe.md"
 
 def earlier(b):
     """Stop a board written for the three human budgets, naming what to rewrite."""
-    old = None
+    old = []
     if isinstance(b.get("recipe"), list):
-        old = "recipe"
-    elif "shot_list" in b:
-        old = "shot_list"
-    elif isinstance(b.get("mine"), dict) and (
+        old.append("recipe")
+    if "shot_list" in b:
+        old.append("shot_list")
+    if isinstance(b.get("mine"), dict) and (
         "tier" in b["mine"] or "shots" in b["mine"]
     ):
-        old = "mine"
+        old.append("mine")
     require(
-        old is None,
-        old or "",
+        not old,
+        ", ".join(old),
         "this board has the earlier three-tier recipe, which reav no longer builds; "
-        f"rewrite recipe, beat_sheet, materials and mine from {STARTER}",
+        f"rewrite {' and '.join(old)} in the new shape from {STARTER}"
+        + ("; shot_list becomes materials" if "shot_list" in old else ""),
     )
 
 
@@ -298,7 +299,11 @@ def recipe(b, choices):
     for i, row in enumerate(array(b.get("materials"), "materials", 1)):
         label = f"materials[{i}]"
         fields(row, label, "beat what role how")
-        require(row["beat"] in names, label + ".beat", "expected a beat_sheet beat")
+        require(
+            row["beat"] in names or row["beat"] == "all",
+            label + ".beat",
+            "expected a beat_sheet beat, or all for the whole video",
+        )
         require(
             type(row.get("count")) is int and row["count"] > 0,
             label + ".count",
@@ -605,7 +610,7 @@ def markdown(d):
     )
     heading("Build order")
     out.extend(
-        f"{i}. {md(b['step'])} ({md(b['role'])}): {md(b['makes'])} Check: {md(b['check'])}"
+        f"{i}. {md(b['step'])} ({md(b['role'])}): {md(b['makes'])} · Check: {md(b['check'])}"
         for i, b in enumerate(r["build"], 1)
     )
     table(

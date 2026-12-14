@@ -204,8 +204,8 @@ with tempfile.TemporaryDirectory() as temp:
     tiers = [{"name": "Phone", "kit": "Phone", "time": "A day", "steps": ["Film it."]}]
     run(
         root,
-        dict(data, recipe=tiers * 3),
-        "recipe: this board has the earlier three-tier recipe",
+        dict(data, recipe=tiers * 3, shot_list=[]),
+        "recipe, shot_list: this board has the earlier three-tier recipe",
     )
     assert good == [p.read_bytes() for p in outputs]
 

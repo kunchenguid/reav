@@ -4,7 +4,7 @@ The agent makes the new video. It may use any tool the job needs, on this comput
 
 ## Rules
 
-1. **Run `tools.py` first.** `uv run "$S/tools.py" --folder "$W"` lists what this computer has by role (Blender, ffmpeg, a system voice, local model runners), free disk and memory, and which provider key names are set. It never prints a value and uses no network: a set key may still be wrong or out of credit. Name only routes it shows, or that the person agrees to add.
+1. **Run `tools.py` first.** `uv run "$S/tools.py" --folder "$W"` lists what this computer has by role (Blender, ffmpeg, a system voice, local model runners), free disk and memory, and which provider key names are set. It never prints a value and uses no network: a set key may still be wrong or out of credit. Name only routes it shows, or that the person agrees to add. ffmpeg counts for stills, motion and music too: its filters draw shapes, grids and text and move them over time, and its sources make tones.
 2. **Look the model up on the day.** Write no model name into this skill. For a cloud route, read the provider's current model list and prices, then name the model and that date in the recipe's `route`.
 3. **Ask before spending, downloading or installing**, with an estimate: calls × unit price, and the total against any cap the person set; or a download's size on disk. Ask once per plan, then keep a running total and stop at the cap. A local model or Blender is a download; unpack it into the working folder and point `REAV_BLENDER` at a Blender kept outside `PATH`.
 4. **Keys come from the environment only.** Never ask for a value in chat, put one in a command's arguments, write it to a file or print it.

@@ -31,7 +31,7 @@ Replace the examples. A plan with more steps than the person can afford, or a ro
 ## Two tables on the new video's clock
 
 - `beat_sheet`: `{start,end,beat,action}`, chronological, within `recipe.duration`. What must the viewer learn or feel now, and what change in picture, speech or sound cues it? Example: `{"start":0,"end":3,"beat":"Pose the puzzle","action":"Show an empty pot; stop the ticking as a leaf enters."}`
-- `materials`: `{beat, what, count, role, how}`, no time slots. What to generate or render for each beat, how many, by which toolbox role and how. `beat` names a `beat_sheet` beat; `count` is a whole number. Example: `{"beat":"Pose the puzzle","what":"Overhead stills of an empty pot","count":2,"role":"stills","how":"Same prompt and seed, the second with a leaf at the edge"}`
+- `materials`: `{beat, what, count, role, how}`, no time slots. What to generate or render for each beat, how many, by which toolbox role and how. `beat` names a `beat_sheet` beat, or `all` for material that runs under the whole video, such as a music bed; `count` is a whole number. Example: `{"beat":"Pose the puzzle","what":"Overhead stills of an empty pot","count":2,"role":"stills","how":"Same prompt and seed, the second with a leaf at the edge"}`
 
 Check that every carry row's `make` has its materials, and that the beats leave room for each rule (a hold needs a beat long enough to hold).
 
