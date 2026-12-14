@@ -49,6 +49,13 @@ KEYS = {
 }
 # Card text is read at about three words a second at most.
 READING_WPS = 3
+# The shot detector reads 64x36 grey frames. Between two flat colours a step of
+# 6 grey levels went unseen and 8 was found, so neighbours need 12 for a margin.
+MIN_GREY_STEP = 12
+
+
+def luma(rgb):
+    return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
 
 
 def parse_time(value, field):
@@ -151,10 +158,14 @@ def load_recipe(path):
             "shots: the last shot must start at least one frame before the end"
         )
     for i, (a, b) in enumerate(zip(shots, shots[1:]), 1):
-        if "_color" in a and a.get("_color") == b.get("_color"):
-            raise ValueError(
-                f"shots[{i}].color: shots {i} and {i + 1} share a colour, so the animatic would show no cut"
-            )
+        if "_color" in a and "_color" in b:
+            step = abs(luma(a["_color"]) - luma(b["_color"]))
+            if step < MIN_GREY_STEP:
+                raise ValueError(
+                    f"shots[{i}].color: shots {i} and {i + 1} differ by {step:.0f} grey levels; "
+                    f"the shot detector reads grey, so the animatic would hide this cut. "
+                    f"Make them at least {MIN_GREY_STEP} apart in brightness."
+                )
     claims = dict(CLAIMS)
     given = r.get("claims", {})
     if not isinstance(given, dict) or set(given) - set(CLAIMS):
@@ -324,6 +335,16 @@ def check(r, got):
     planned = r["_starts"][1:]
     found = sorted(got["cuts"])
     matched = pair(planned, found, tol)
+    # A text card popping on or off a flat colour is a large change between two
+    # held pictures, which the detector rightly reports as a boundary. Those the
+    # recipe declares are set aside, not counted as unplanned cuts.
+    edges = sorted({t for a, z, _ in r["_cards"] for t in (a, z)} - {0, r["_dur"]})
+    aside = {
+        j
+        for j, t in enumerate(found)
+        if j not in matched and any(abs(t - e) <= tol + 1e-9 for e in edges)
+    }
+    shots = got["shots"] - len(aside)
     results = []
 
     def add(name, ok, detail):
@@ -332,7 +353,7 @@ def check(r, got):
     if c["cut_times"]:
         hit = set(matched.values())
         misses = [p for i, p in enumerate(planned) if i not in hit]
-        extra = [t for j, t in enumerate(found) if j not in matched]
+        extra = [t for j, t in enumerate(found) if j not in matched and j not in aside]
         worst = max(
             (abs(found[j] - planned[i]) * fps for j, i in matched.items()), default=0
         )
@@ -342,21 +363,28 @@ def check(r, got):
             f"{len(hit)} of {len(planned)} planned cuts matched"
             + (f"; worst offset {worst:.2f} frames" if matched else "")
             + (f"; missed {', '.join(tc(t) for t in misses[:6])}" if misses else "")
-            + (f"; unplanned {', '.join(tc(t) for t in extra[:6])}" if extra else ""),
+            + (f"; unplanned {', '.join(tc(t) for t in extra[:6])}" if extra else "")
+            + (
+                f"; set aside at text-card edges {', '.join(tc(found[j]) for j in sorted(aside)[:6])}"
+                if aside
+                else ""
+            ),
         )
     if c["shot_count"]:
         add(
             "shot count",
-            got["shots"] == len(r["_starts"]),
-            f"planned {len(r['_starts'])}, measured {got['shots']}",
+            shots == len(r["_starts"]),
+            f"planned {len(r['_starts'])}, measured {shots}"
+            + (f" after setting aside {len(aside)} text-card edges" if aside else ""),
         )
     if c["asl"]:
         pct = c["asl_tolerance_pct"]
         plan = r["_dur"] / len(r["_starts"])
+        asl = got["duration_s"] / shots if aside else got["asl_s"]
         add(
             f"average shot length within {pct:g}%",
-            abs(got["asl_s"] - plan) / plan * 100 <= pct,
-            f"planned {plan:.3f} s, measured {got['asl_s']:.3f} s",
+            abs(asl - plan) / plan * 100 <= pct,
+            f"planned {plan:.3f} s, measured {asl:.3f} s",
         )
     if c["hook_cuts"]:
         hook = c["hook_window_s"]
@@ -367,6 +395,7 @@ def check(r, got):
         have = sum(
             (planned[matched[j]] if j in matched else t) < hook
             for j, t in enumerate(found)
+            if j not in aside
         )
         add(
             f"cuts in the first {hook:g} s",

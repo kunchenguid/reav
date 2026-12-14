@@ -47,10 +47,10 @@ The three tiers and both tables above are for the person. `recipe.json` in the e
 }
 ```
 
-- `shots`: the first starts at 0, each at least one frame after the last, and each ends where the next starts; the last ends at `duration`. A shot with `color` renders as that flat colour with no label, so a planned black is black; two neighbouring shots may not share a colour, because the animatic would then show no cut.
+- `shots`: the first starts at 0, each at least one frame after the last, and each ends where the next starts; the last ends at `duration`. A shot with `color` renders as that flat colour with no label, so a planned black is black. The shot detector reads brightness, so two neighbouring shots with their own `color` must differ by at least 12 grey levels, or the animatic would hide the cut; shots without `color` get palette colours chosen to stand apart from their neighbours.
 - `beat_sheet`: the timed beats, with what each follows: a reference measurement with its timecode, or a design choice.
 - `script`: lines with their times and word counts, and the target words per minute measured on the reference. The animatic reports the planned pace against the target.
-- `text_cards`: wording slots and timing. Keep each to about three words a second at most; the animatic flags faster ones.
+- `text_cards`: wording slots and timing. Keep each to about three words a second at most; the animatic flags faster ones. A card appearing or leaving on a flat colour can read as a boundary; verify sets aside unplanned boundaries within the cut tolerance of a declared card's start or end and names them.
 - Sound plan: `tempo_bpm` with `beat_offset`, or an explicit `beats` list, gives the animatic its clicks; `loudness_lufs` is the target; `silences` are true silence; `sound_plan` holds the rest as lines.
 - `claims`: each check can be switched off with `false` (`cut_times`, `shot_count`, `asl`, `hook_cuts`, `loudness`, `duration`). `tempo` is off unless set to `true`, because the tempo estimate can read half or double time and reads poorly under speech. A measured cut matched to a planned one counts on the planned cut's side of the hook window's edge.
 - Keep the animatic small (such as 640 by 360, or 360 by 640 for vertical); the claims do not depend on size.
