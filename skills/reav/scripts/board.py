@@ -230,6 +230,32 @@ def content(root, duration, sheets):
     return b
 
 
+def checks(root):
+    """Recipe check runs kept by verify.py, each marked against the current recipe.json."""
+    kept = root / "verify.json"
+    if not kept.is_file():
+        return []
+    own = root / "recipe.json"
+    sha = hashlib.sha256(own.read_bytes()).hexdigest() if own.is_file() else None
+    runs = array(load(kept).get("runs"), "verify.runs")
+    for i, run in enumerate(runs):
+        label = f"verify.runs[{i}]"
+        fields(run, label, "recipe recipe_sha256 scope")
+        fields(run.get("measured"), label + ".measured", "title folder")
+        require(
+            isinstance(run.get("pass"), bool), label + ".pass", "expected true or false"
+        )
+        for j, c in enumerate(array(run.get("claims"), label + ".claims", 1)):
+            fields(c, f"{label}.claims[{j}]", "claim detail")
+            require(
+                isinstance(c.get("pass"), bool),
+                f"{label}.claims[{j}].pass",
+                "expected true or false",
+            )
+        run["current"] = run["recipe_sha256"] == sha
+    return sorted(runs, key=lambda run: not run["current"])
+
+
 def lanes(root, manifest, board, duration):
     def measure(key):
         return load(root / "measures" / f"{key}.json")
@@ -356,6 +382,7 @@ def snapshot(root):
         "expected one ordered time per sample",
     )
     b = content(root, f["duration"], s)
+    b["verify"] = checks(root)
     b["planId"] = hashlib.sha256(
         json.dumps(b.get("mine"), sort_keys=True).encode()
     ).hexdigest()[:16]
@@ -500,6 +527,26 @@ def markdown(d):
         ["Time", "Shot", "Setup"],
         ((span(s), s["shot"], s["setup"]) for s in d["shot_list"]),
     )
+    if d["verify"]:
+        heading("Recipe check")
+        for run in d["verify"]:
+            out.extend(
+                [
+                    f"**{'Pass' if run['pass'] else 'Fail'}**: {md(run['recipe'])} against "
+                    f"{md(run['measured']['title'])} ({md(run['measured']['folder'])})"
+                    + (
+                        ""
+                        if run["current"]
+                        else ", an earlier or other recipe than recipe.json"
+                    ),
+                    "",
+                ]
+            )
+            out.extend(
+                f"- {'PASS' if c['pass'] else 'FAIL'} {md(c['claim'])}: {md(c['detail'])}"
+                for c in run["claims"]
+            )
+            out.extend(["", md(run["scope"]), ""])
     if "mine" in d:
         m = d["mine"]
         heading("My version")

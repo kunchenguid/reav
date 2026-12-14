@@ -227,3 +227,7 @@ th:first-child{width:24%}th:nth-child(2){width:30%}
 }
 @media(max-width:420px){.clock .of{display:none}.transport{padding-inline:5px}.clock{margin-left:3px}}
 @media(min-width:861px) and (max-height:599px){body{overflow:auto}}
+/* Recipe check: pass and fail read as words, kept neutral like the rest of the page. */
+.verify th:first-child{width:14%}.verify th:nth-child(2){width:38%}
+.verify td.bad{color:var(--fg);font-weight:600}
+.verify td.ok{color:var(--fg2)}

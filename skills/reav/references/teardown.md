@@ -22,7 +22,7 @@ Use these exact ledger lenses and display all six groups: **edit rhythm**, **cam
 
 ## 5 · Make one like it
 
-Follow [the recipe guide](recipe.md). Three tiers, one shared **beat sheet** and **shot list**. These are plans for new material, not factual claims about the shoot.
+Follow [the recipe guide](recipe.md). Three tiers, one shared **beat sheet** and **shot list**. These are plans for new material, not factual claims about the shoot. When `recipe.json` was checked, the board and `teardown.md` show each `verify.py` run with pass or fail per claim and its scope line; the builder reads them from `verify.json`, so never retype them.
 
 ## 6 · What I could not tell
 

@@ -29,6 +29,10 @@ Fetch starts `board.json` at `{}` (unwritten). Replace with the filled starter i
 - `closer`: `{start,end,src,caption}` entries; src is a kept picture path. `rechecks`: `{claim,note}` entries by ID.
 - Optional `mine`: `{subject,tier,keep,shots}`. Subject is text, tier a recipe name, keep an array of choices' IDs, shots an array of `{start,end,name,slot}` where slot describes the original footage to shoot for that time range.
 
+## Recipe check
+
+`recipe.json` is the plan as numbers ([format](recipe.md#the-recipe-file)). `verify.py` writes `verify.json` beside it: `{runs}`, newest first, one run per recipe version and measured folder, at most 12. Each run holds `recipe` (file name), `recipe_sha256`, `measured` (`id`, `title`, `folder`), `pass`, `claims` (`{claim,pass,detail}`) and `scope`. The board build marks a run whose recipe is not the current `recipe.json`. `compare.py A B` writes `compare.md` into B. These files are registered, so folder removal keeps working.
+
 After a withdrawal only: retain the audited row and its `rechecks` entry, but remove its ID from choices, findings and `mine.keep`. Record former ranked IDs in `withdrawn_choices`, and only those also removed from this plan in `mine.withdrawn_keep`. Omit these arrays otherwise. Each distinct withdrawn rank must have a failed re-check and can account for one missing choice below three. A failed further finding never counts. If no kept ID remains, use `keep: []` with the lost IDs in `mine.withdrawn_keep` and retain the shots as a draft needing revision. Clear obsolete withdrawals on reinstatement or plan replacement. Both outputs mark these exceptions; first drafts still require three to six choices and at least one kept choice for a plan.
 
 ## Kept files

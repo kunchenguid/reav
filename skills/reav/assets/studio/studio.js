@@ -648,6 +648,7 @@
   <div id="tier"></div>
   ${schedule("Beat sheet", D.beat_sheet, "beat", "action")}
   ${schedule("Shot list", D.shot_list, "shot", "setup")}
+  ${(D.verify || []).map((v) => `<details class="verify" ${v.current ? "open" : ""}><summary>Recipe check · ${v.pass ? "pass" : "fail"} · ${esc(v.measured.title)}</summary><p class="lede">${esc(v.recipe)} measured in ${esc(v.measured.folder)}${v.current ? "" : ", an earlier or other recipe than recipe.json"}.</p><table><thead><tr><th>Result</th><th>Claim</th><th>Measured</th></tr></thead><tbody>${v.claims.map((c) => `<tr><td class="${c.pass ? "ok" : "bad"}">${c.pass ? "Pass" : "Fail"}</td><td>${esc(c.claim)}</td><td>${esc(c.detail)}</td></tr>`).join("")}</tbody></table><p class="lede">${esc(v.scope)}</p></details>`).join("")}
   <form id="mine-form" data-lavish-question="plan-mine" ${D.claims.length ? "" : "hidden"}>
     <h2>Plan my version</h2>
     <div class="field"><label for="subject">What is your video about?</label><input type="text" id="subject" name="subject" placeholder="A day at my bakery" autocomplete="off"></div>
