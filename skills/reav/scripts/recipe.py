@@ -52,6 +52,10 @@ READING_WPS = 3
 # The shot detector reads 64x36 grey frames. Between two flat colours a step of
 # 6 grey levels went unseen and 8 was found, so neighbours need 12 for a margin.
 MIN_GREY_STEP = 12
+# cuts.py reads a flat run of 1.5 s or less, unless cut on both sides, as a fade
+# and moves the boundary to the run's middle; a quarter second above that keeps
+# a plain-colour stretch beside a text card out of that rule.
+MIN_FLAT_S = 1.75
 
 
 def luma(rgb):
@@ -197,6 +201,29 @@ def load_recipe(path):
         ):
             raise ValueError("loudness_lufs: expected LUFS from -70 to 0")
     cards = spans(r.get("text_cards", []), "text_cards", dur, ["text"])
+    for i, s in enumerate(shots):
+        if "_color" not in s:
+            continue
+        a = starts[i]
+        z = starts[i + 1] if i + 1 < len(shots) else dur
+        over = sorted((max(x, a), min(y, z)) for x, y, _ in cards if x < z and y > a)
+        if not over:
+            continue
+        edges, at = [], a
+        for x, y in over:
+            if x > at:
+                edges.append((at, x))
+            at = max(at, y)
+        if at < z:
+            edges.append((at, z))
+        for x, y in edges:
+            if 0 < x and y < dur and y - x < MIN_FLAT_S:
+                raise ValueError(
+                    f"shots[{i}].color: a text card leaves {y - x:.2f} s of flat colour "
+                    f"at {tc(x)} to {tc(y)}; the shot detector reads a short flat stretch "
+                    f"as a fade and would move the cut. Run the card to the shot's edge "
+                    f"or leave at least {MIN_FLAT_S:g} s of plain colour."
+                )
     silences = spans(r.get("silences", []), "silences", dur)
     sheet = spans(r.get("beat_sheet", []), "beat_sheet", dur, ["beat"])
     notes = []

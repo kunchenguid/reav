@@ -17,8 +17,11 @@ field-test-recipe.json carries what made 6 of 12 animatics in the field test
 fail without a fault in the plan: a title card popping on and off a long flat
 take, which read as two cuts, and a shot left to the palette right after a mid
 grey, which the old palette filled with a purple of the same brightness so the
-detector saw no cut. Its animatic must pass every declared claim, and two own
-colours too close in brightness to show a cut are refused before rendering.
+detector saw no cut. A card that runs from a cut into a flat grey shot must
+not move that cut either. Its animatic must pass every declared claim. Two own
+colours too close in brightness to show a cut are refused before rendering, and
+so is a card set just inside a flat shot, as a round-two explainer plan had it:
+the short flat stretch it leaves reads as a fade and moves the cut.
 """
 
 import json
@@ -174,6 +177,17 @@ with tempfile.TemporaryDirectory() as temp:
         check=False,
     )
     assert refused.returncode and "differ by 6 grey levels" in refused.stderr, refused
+
+    inset = json.loads(field.read_text())
+    inset["text_cards"][1] = {"start": 30.3, "end": 32.5, "text": "TAKE 2"}
+    (temp / "inset.json").write_text(json.dumps(inset))
+    refused = subprocess.run(
+        ["uv", "run", scripts / "animatic.py", temp / "inset.json", temp / "out/inset.mp4"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert refused.returncode and "leaves 0.30 s of flat colour" in refused.stderr, refused
 
     print(
         "recipe check passed:",
