@@ -13,7 +13,7 @@ Pick a premise: a different subject with the same production problem, at a lengt
 - `carry`: one `{choice, rule, make, check, free}` row per ID in `choices`, in rank order, and no other rows.
   - `rule`: the relationship the choice depends on, stated so it holds for another subject and another length: a ratio, a count, an order, a sync, a contrast. No timecode: the builder refuses a rule holding a clock time such as `0:32`. Durations are fine (“about a second”, “hold 1.5 s or more”).
   - `make`: how you make it, by tool role and material: “Eight stills from one image prompt with a fixed camera, three frames each; one Blender render held 1.5 s under a moving light.”
-  - `check`: how to tell on the made video, either a measurement reav takes (changes in a span, a pace ratio between two spans, cuts within two frames of an audio hit, seconds of true silence) or a look at named frames (“open a frame from each pair: the device, then its picture boxed on black”). Say which it is.
+  - `check`: how to tell on the made video, either a measurement reav takes (changes in a span, a pace ratio between two spans, cuts within two frames of an audio hit, seconds of true silence) or a look at named frames (“open a frame from each pair: the device, then its picture boxed on black”). Say which it is. Each check becomes a rule in `recipe.json`'s `rules`, a look included.
   - `free`: what may change without losing the choice, such as the subject, the count above the minimum, the length.
 - `toolbox`: one `{role, use, route, check}` row per role the plan uses. Roles are `scene` (3D scenes and camera), `stills`, `motion` (moving shots), `voice`, `music`, `type` (type and graphics) and `edit`. `use` says what the role makes in this video; `route` names the tool and says local or cloud, from what `tools.py` found or what the person agreed to add; `check` is what to look at in that tool's output. Name a cloud model only with the date you looked it up on the provider's current list.
 - `build`: the ordered steps, each `{step, role, makes, check}`; `role` is `plan`, `check` or a toolbox role. A usual order: plan the beats and edit list and pass the animatic check; make the look frames and stills; make voice and music and measure where their hits land; render scenes and generate clips; assemble on the edit list; measure the result and check every carry row. Each step's check names what sends you back to it.
@@ -69,6 +69,28 @@ Check that every carry row's `make` has its materials, and that the beats leave 
 - `text_cards`: wording slots and timing. Keep each to about three words a second at most; the animatic flags faster ones. A card appearing or leaving on a flat colour can read as a boundary; verify sets aside unplanned boundaries within the cut tolerance of a declared card's start or end and names them.
 - Sound plan: `tempo_bpm` with `beat_offset`, or an explicit `beats` list, gives the animatic its clicks; `loudness_lufs` is the target; `silences` are true silence; `sound_plan` holds the rest as lines.
 - `claims`: each check can be switched off with `false` (`cut_times`, `shot_count`, `asl`, `hook_cuts`, `loudness`, `duration`). `tempo` is off unless set to `true`, because the tempo estimate can read half or double time and reads poorly under speech. A measured cut matched to a planned one counts on the planned cut's side of the hook window's edge.
+- `rules`: the carry rows' checks as measurements, so a video of another length and shot count can pass. Each rule names its carry row by `choice` and its spans by the plan's own `beat_sheet` beat names, so give a span its own beat (a burst and the hold after it are two beats). Four kinds read only reav's measurements:
+  - `ratio`: shot changes a minute in span `of` against span `to`, `at_least` times as many. A `to` span with no change passes when `of` has one.
+  - `count`: shot changes in span `in`, `at_least`, `at_most` or both.
+  - `sync`: of the hard cuts in span `in`, `at_least` lie within `frames` frames of an audio onset.
+  - `silence`: the longest stretch of true silence inside span `in` lasts `at_least_s` seconds.
+  - A choice no kind fits, such as a framing or a colour, takes `look`: what to open and what must be seen. Verify lists it **to look at** and never as a pass; open the frames and say what you saw.
+- The edge rule: times are read at the measured video's frames, and spans are half-open, so a change on a span's start belongs to that span and one on its end to the next. A `count` with no `at_least` is a hold, read strictly inside its span: the cut on its start brings the hold in and is not a change within it. Write a hold's span from that cut to the next one. On the measured video, a cut matched to a planned one within the cut tolerance is read at the planned time, and a declared card's set-aside edges are not changes; the reference is read exactly as measured.
+- `reference_spans`: each span a rule names, as `[start, end]` on the reference's clock, from its measured shots (`query.py`). Verify runs every rule on the reference first. A rule that fails there does not describe the reference: the check stops with an error, and you fix the rule or the span, never the threshold to suit the new video. Set each threshold so the reference clears it with room: a reference measured at 3.51x gets a rule of at least 3x.
+  Rules and spans from a phone launch film, for a plan whose `beat_sheet` has beats named `build`, `burst`, `hold`, `explain`, `lineup` and `card`:
+
+  ```json
+  "rules": [
+    {"choice": "C5", "kind": "count", "in": "burst", "at_least": 8},
+    {"choice": "C5", "kind": "count", "in": "hold", "at_most": 0},
+    {"choice": "C4b", "kind": "ratio", "of": "build", "to": "explain", "at_least": 3},
+    {"choice": "C15b", "kind": "sync", "in": "lineup", "frames": 2, "at_least": 4},
+    {"choice": "C15b", "kind": "silence", "in": "card", "at_least_s": 2},
+    {"choice": "C22", "kind": "look", "look": "Open a frame from each capture and the shot after it: the device mid-capture, then the same picture boxed on black."}
+  ],
+  "reference_spans": {"build": [15.974, 36.954], "burst": [32.533, 34.117], "hold": [34.117, 35.035], "explain": [36.954, 55.389], "lineup": [168.085, 170.003], "card": [170.003, 177.401]}
+  ```
+
 - Keep the animatic small (such as 640 by 360, or 360 by 640 for vertical); the claims do not depend on size.
 
-The animatic's sound is a steady tone with clicks, so verify checks the overall level and silences, not loud and quiet sections or sound design. The same file checks the made video: measure it and run `verify.py` on it, as on the animatic. Measured structure (lengths, timings, densities) carries over; the original's content never does.
+The animatic's sound is a steady tone with clicks, so verify checks the overall level and silences, not loud and quiet sections or sound design. The same file checks the made video: measure it and run `verify.py --made` on it, as on the animatic. Measured structure (lengths, timings, densities) carries over; the original's content never does.

@@ -42,4 +42,4 @@ For titles, labels and cards. Local: drawn in code (ffmpeg `drawtext`, SVG rende
 
 ### edit
 
-For assembling the video on the edit list. Local: ffmpeg. Conform every clip first to one frame rate, size and pixel format; cut on frame numbers from `recipe.json`'s shots; mix voice and music and normalise to the loudness target. Check: measure the result with `fetch.py` and `measure.py`, run `verify.py` against `recipe.json` and look at each carry row's frames. Fails by dropping or doubling frames when rates differ: conform before cutting.
+For assembling the video on the edit list. Local: ffmpeg. Conform every clip first to one frame rate, size and pixel format; cut on frame numbers from `recipe.json`'s shots; mix voice and music and normalise to the loudness target. Check: measure the result with `fetch.py` and `measure.py`, run `verify.py --made` against `recipe.json` and look at each carry row's frames. Fails by dropping or doubling frames when rates differ: conform before cutting.

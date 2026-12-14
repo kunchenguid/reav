@@ -22,7 +22,7 @@ Use these exact ledger lenses and display all six groups: **edit rhythm**, **cam
 
 ## 5 · Make one like it
 
-Follow [the recipe guide](recipe.md): a premise and length, one **carry** row per ranked choice (rule, make, check, free), the **toolbox**, the **build** order, then the **beat sheet** and **materials** on the new video's own clock. These are an agent's plan for new material, not factual claims about how the reference was made. When `recipe.json` was checked, the board and `teardown.md` show each `verify.py` run with pass or fail per claim and its scope line; the builder reads them from `verify.json`, so never retype them.
+Follow [the recipe guide](recipe.md): a premise and length, one **carry** row per ranked choice (rule, make, check, free), the **toolbox**, the **build** order, then the **beat sheet** and **materials** on the new video's own clock. These are an agent's plan for new material, not factual claims about how the reference was made. When `recipe.json` was checked, the board and `teardown.md` show each carry row's rule results on the reference, the animatic and the made video, and each `verify.py` run with pass or fail per rule and claim and its scope line; the builder reads them from `verify.json`, so never retype them.
 
 ## 6 · What I could not tell
 

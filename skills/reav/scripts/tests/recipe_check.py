@@ -13,12 +13,22 @@ the 10 s hook window's edge, and its black shot must render black. The studio
 and teardown.md show both results, and compare sets the reference beside the
 animatic.
 
+The recipe's choice rules name the plan's own beats, so the 225 s plan can
+carry choices measured on the 231.5 s film: each rule passes on the film
+first, then on the animatic, and a look rule stays to look at. The same plan
+with one cut added inside its long take, rendered and measured, fails the
+hold rule and nothing else. A rule the film itself fails stops the check as an
+error in the recipe, and so does a rule tied to no carry row. The studio and
+teardown.md show each carry row's result on the film, the animatic and the
+made video, with the animatic measured again as a stand-in for a made video.
+
 field-test-recipe.json carries what made 6 of 12 animatics in the field test
 fail without a fault in the plan: a title card popping on and off a long flat
 take, which read as two cuts, and a shot left to the palette right after a mid
 grey, which the old palette filled with a purple of the same brightness so the
 detector saw no cut. A card that runs from a cut into a flat grey shot must
-not move that cut either. Its animatic must pass every declared claim. Two own
+not move that cut either. Its animatic must pass every declared claim, and
+its choice rules must not count a card's edges as shot changes. Two own
 colours too close in brightness to show a cut are refused before rendering, and
 so is a card set just inside a flat shot, as a round-two explainer plan had it:
 the short flat stretch it leaves reads as a fade and moves the cut.
@@ -74,7 +84,21 @@ with tempfile.TemporaryDirectory() as temp:
         "integrated loudness within 1 LU",
         "duration within 2 frames and 0.05 s",
     }, claims
-    assert "only these declared claims" in passed["scope"]
+    assert "only these declared rules and claims" in passed["scope"]
+    rules = [(x["choice"], x["kind"]) for x in recipe["rules"]]
+    for key in ["reference", "choices"]:
+        rows = passed[key]
+        assert [(x["choice"], x["kind"]) for x in rows] == rules, rows
+        assert all(
+            x["pass"] is (None if x["kind"] == "look" else True) for x in rows
+        ), rows
+    hold = passed["choices"][0]
+    assert (
+        hold["detail"] == "0 changes strictly inside B. One take, wanted at most 0"
+    ), hold
+    assert passed["reference"][3]["detail"].startswith(
+        "49.9 changes a minute in D. Speeding cross-cut against 25.2"
+    ), passed["reference"][3]
 
     shots = recipe["shots"]
     i = next(k for k, s in enumerate(shots) if s["label"].startswith("D5 "))
@@ -87,6 +111,44 @@ with tempfile.TemporaryDirectory() as temp:
         "cut times within 2 frames"
     ], failed
     assert "missed 1:52.000; unplanned 1:51.500" in failed["claims"][0]["detail"]
+    assert all(x["pass"] is not False for x in failed["choices"]), failed["choices"]
+
+    # One cut added inside the long take: the edit matches its own plan, and
+    # only the hold rule fails.
+    held = dict(recipe, shots=[dict(s) for s in shots])
+    held["shots"].insert(6, {"start": 36.0, "label": "B1b a cut inside the take"})
+    (temp / "held.json").write_text(json.dumps(held))
+    cut = call("animatic", temp / "held.json", temp / "out/held.mp4")
+    measured(temp / "held", cut["animatic"])
+    broke = call("verify", ref, temp / "held", "--recipe", temp / "held.json", ok=False)
+    assert all(c["pass"] for c in broke["claims"]), broke["claims"]
+    wrong = [x for x in broke["choices"] if x["pass"] is False]
+    assert wrong == [broke["choices"][0]] and wrong[0]["value"] == 1, broke["choices"]
+
+    # A rule the film fails says nothing about the film; verify keeps no run.
+    kept = (ref / "verify.json").read_text()
+    loose = dict(recipe, rules=[dict(x) for x in recipe["rules"]])
+    loose["rules"][2]["at_least"] = 8
+    (temp / "loose.json").write_text(json.dumps(loose))
+    refused = subprocess.run(
+        [
+            "uv",
+            "run",
+            scripts / "verify.py",
+            ref,
+            anim,
+            "--recipe",
+            temp / "loose.json",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert refused.returncode and "do not describe the reference" in refused.stderr, (
+        refused
+    )
+    assert "7 changes in D. Speeding cross-cut, wanted at least 8" in refused.stderr
+    assert (ref / "verify.json").read_text() == kept
 
     # The black shot G1 (3:24.5 to 3:25.75) is pure black, with no band or label.
     black = subprocess.run(
@@ -189,10 +251,53 @@ with tempfile.TemporaryDirectory() as temp:
             for key in board["choices"]
         )
     )
+    stray = dict(recipe, rules=[dict(x) for x in recipe["rules"]])
+    stray["rules"][0]["choice"] = "pace"
+    (temp / "stray.json").write_text(json.dumps(stray))
+    refused = subprocess.run(
+        [
+            "uv",
+            "run",
+            scripts / "verify.py",
+            ref,
+            anim,
+            "--recipe",
+            temp / "stray.json",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert refused.returncode and "pace has no carry row" in refused.stderr, refused
+    bare = dict(recipe, rules=[x for x in recipe["rules"] if x["choice"] != "black"])
+    (temp / "bare.json").write_text(json.dumps(bare))
+    refused = subprocess.run(
+        ["uv", "run", scripts / "verify.py", ref, anim, "--recipe", temp / "bare.json"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert refused.returncode and "carry row black has no rule" in refused.stderr, (
+        refused
+    )
+    made = call("verify", ref, anim, "--made")
+    assert made["measured"]["role"] == "made" and made["pass"]
     call("board", ref)
     teardown = (ref / "teardown.md").read_text()
+    holds = teardown.split("**holds · holds**")[1].split("**runs")[0]
+    assert "- Reference: pass, 0 changes strictly inside B. One take" in holds, holds
+    assert "- Animatic: pass, 0 changes strictly inside B. One take" in holds, holds
+    assert "- Made video: pass, 0 changes strictly inside B. One take" in holds, holds
+    black = teardown.split("**black · black**")[1].split("### Toolbox")[0]
+    assert (
+        "- Reference: pass, 1 of 1 hard cuts" in black
+        and "to look at, Open a frame" in black
+    ), black
+    assert "pass, Open a frame" not in black
     part = teardown.split("## Recipe check")[1]
     assert part.index("**Pass**: recipe.json") < part.index("**Fail**: moved.json")
+    assert "- FAIL holds count: reference 0 changes strictly inside B. One take" in part
+    assert "- LOOK black: Open a frame from the black beat" in part
     assert "an earlier or other recipe than recipe.json" in part
     assert "FAIL cut times within 2 frames" in part
     assert '"verify":[{"recipe":"recipe.json"' in (ref / "index.html").read_text()
@@ -201,13 +306,23 @@ with tempfile.TemporaryDirectory() as temp:
     measured(temp / "field-anim", tag["animatic"])
     tagged = call("verify", ref, temp / "field-anim", "--recipe", field)
     assert tagged["pass"], tagged
+    # The title card's edges inside the one take, and the second card's inside
+    # the tags, are set aside for the rules too: no change inside the hold, and
+    # the tags' seven cuts and no more.
+    assert [x["value"] for x in tagged["choices"]] == [0, 7, None], tagged["choices"]
 
     close = json.loads(field.read_text())
     close["shots"][5]["color"] = [106, 106, 106]
     close["shots"][6]["color"] = [100, 100, 100]
     (temp / "close.json").write_text(json.dumps(close))
     refused = subprocess.run(
-        ["uv", "run", scripts / "animatic.py", temp / "close.json", temp / "out/close.mp4"],
+        [
+            "uv",
+            "run",
+            scripts / "animatic.py",
+            temp / "close.json",
+            temp / "out/close.mp4",
+        ],
         capture_output=True,
         text=True,
         check=False,
@@ -218,12 +333,20 @@ with tempfile.TemporaryDirectory() as temp:
     inset["text_cards"][1] = {"start": 30.3, "end": 32.5, "text": "TAKE 2"}
     (temp / "inset.json").write_text(json.dumps(inset))
     refused = subprocess.run(
-        ["uv", "run", scripts / "animatic.py", temp / "inset.json", temp / "out/inset.mp4"],
+        [
+            "uv",
+            "run",
+            scripts / "animatic.py",
+            temp / "inset.json",
+            temp / "out/inset.mp4",
+        ],
         capture_output=True,
         text=True,
         check=False,
     )
-    assert refused.returncode and "leaves 0.30 s of flat colour" in refused.stderr, refused
+    assert refused.returncode and "leaves 0.30 s of flat colour" in refused.stderr, (
+        refused
+    )
 
     print(
         "recipe check passed:",

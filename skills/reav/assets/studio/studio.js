@@ -639,6 +639,19 @@
   function clock(title, rows) {
     return `<details><summary>${title}</summary><table><thead><tr><th>Time</th><th>Beat</th><th>Action</th></tr></thead><tbody>${rows.map((s) => `<tr><td class="mono">${fmt(s.start)}–<br>${fmt(s.end)}</td><td>${esc(s.beat)}</td><td>${esc(s.action)}</td></tr>`).join("")}</tbody></table></details>`;
   }
+  /* One carry row's rule results on the reference, the animatic and the made video; a look is never a pass. */
+  const SOURCES = [["reference", "Reference"], ["animatic", "Animatic"], ["made", "Made video"]];
+  function result(id) {
+    const got = (D.results || {})[id] || {};
+    return `<ul class="results">${SOURCES.map(([k, name]) => {
+      const r = got[k];
+      if (!r) return `<li><span class="res none">–</span><span>${name}: not checked yet</span></li>`;
+      return r.rows.map((x) => {
+        const [cls, word] = x.pass === null ? ["eye", "To look at"] : x.pass ? ["ok", "Pass"] : ["bad", "Fail"];
+        return `<li><span class="res ${cls}">${word}</span><span>${name}${r.folder ? ` <small class="mono">${esc(r.folder)}</small>` : ""}: ${esc(x.detail.replace(/^to look at: /, ""))}</span></li>`;
+      }).join("");
+    }).join("")}</ul>`;
+  }
   /* Recipe: how an agent makes a new video that carries the ranked choices, then the form that asks for one. */
   const R = D.recipe,
     titles = Object.fromEntries(D.claims.map((c) => [c.id, c.title]));
@@ -646,14 +659,14 @@
     `<p class="lede">How an agent could make a new video with the same choices. A recipe is the agent's judgement, not a measurement.</p>
   <p class="premise">${esc(R.premise)} <span class="mono">${fmt(R.duration)}</span></p>
   <h2>Choices to carry</h2>
-  <ol class="carry">${R.carry.map((c) => `<li><p class="carry-head"><span class="mono">${esc(c.choice)}</span> ${esc(titles[c.choice] || "")}</p><dl class="meta"><dt>Rule</dt><dd>${esc(c.rule)}</dd><dt>Make</dt><dd>${esc(c.make)}</dd><dt>Check</dt><dd>${esc(c.check)}</dd><dt>Free</dt><dd>${esc(c.free)}</dd></dl></li>`).join("")}</ol>
+  <ol class="carry">${R.carry.map((c) => `<li><p class="carry-head"><span class="mono">${esc(c.choice)}</span> ${esc(titles[c.choice] || "")}</p><dl class="meta"><dt>Rule</dt><dd>${esc(c.rule)}</dd><dt>Make</dt><dd>${esc(c.make)}</dd><dt>Check</dt><dd>${esc(c.check)}</dd><dt>Free</dt><dd>${esc(c.free)}</dd><dt>Result</dt><dd>${result(c.choice)}</dd></dl></li>`).join("")}</ol>
   <h2>Toolbox</h2>
   <dl class="meta toolbox">${R.toolbox.map((t) => `<dt>${esc(t.role)}</dt><dd>${esc(t.use)}<br><span class="route">${esc(t.route)}</span><br><small>Check: ${esc(t.check)}</small></dd>`).join("")}</dl>
   <h2>Build order</h2>
   <ol class="steps">${R.build.map((b) => `<li><span><b>${esc(b.step)}</b> <small class="mono">${esc(b.role)}</small><br>${esc(b.makes)}<br><small>Check: ${esc(b.check)}</small></span></li>`).join("")}</ol>
   ${clock("Beat sheet", D.beat_sheet)}
   <details><summary>Materials</summary><table><thead><tr><th>Beat</th><th>What</th><th>Count</th><th>Role · how</th></tr></thead><tbody>${D.materials.map((m) => `<tr><td>${esc(m.beat)}</td><td>${esc(m.what)}</td><td class="mono">${m.count}</td><td>${esc(m.role)} · ${esc(m.how)}</td></tr>`).join("")}</tbody></table></details>
-  ${(D.verify || []).map((v) => `<details class="verify" ${v.current ? "open" : ""}><summary>Recipe check · ${v.pass ? "pass" : "fail"} · ${esc(v.measured.title)}</summary><p class="lede">${esc(v.recipe)} measured in ${esc(v.measured.folder)}${v.current ? "" : ", an earlier or other recipe than recipe.json"}.</p><table><thead><tr><th>Result</th><th>Claim</th><th>Measured</th></tr></thead><tbody>${v.claims.map((c) => `<tr><td class="${c.pass ? "ok" : "bad"}">${c.pass ? "Pass" : "Fail"}</td><td>${esc(c.claim)}</td><td>${esc(c.detail)}</td></tr>`).join("")}</tbody></table><p class="lede">${esc(v.scope)}</p></details>`).join("")}
+  ${(D.verify || []).map((v) => `<details class="verify" ${v.current ? "open" : ""}><summary>Recipe check · ${v.pass ? "pass" : "fail"} · ${esc(v.measured.title)}</summary><p class="lede">${esc(v.recipe)} measured in ${esc(v.measured.folder)}${v.current ? "" : ", an earlier or other recipe than recipe.json"}.</p>${(v.choices || []).length ? `<table class="rules"><thead><tr><th>Result</th><th>Choice rule</th></tr></thead><tbody>${v.choices.map((x, i) => `<tr><td class="${x.pass === null ? "eye" : x.pass ? "ok" : "bad"}">${x.pass === null ? "To look at" : x.pass ? "Pass" : "Fail"}</td><td><span class="mono">${esc(x.choice)}</span> ${esc(x.kind)}<br>${x.pass === null ? esc(x.detail.replace(/^to look at: /, "")) : `Reference: ${esc((v.reference[i] || {}).detail || "")}<br>Measured: ${esc(x.detail)}`}</td></tr>`).join("")}</tbody></table>` : ""}<table><thead><tr><th>Result</th><th>Claim</th><th>Measured</th></tr></thead><tbody>${v.claims.map((c) => `<tr><td class="${c.pass ? "ok" : "bad"}">${c.pass ? "Pass" : "Fail"}</td><td>${esc(c.claim)}</td><td>${esc(c.detail)}</td></tr>`).join("")}</tbody></table><p class="lede">${esc(v.scope)}</p></details>`).join("")}
   <form id="mine-form" data-lavish-question="plan-mine" ${D.claims.length ? "" : "hidden"}>
     <h2>Plan my version</h2>
     <div class="field"><label for="subject">What is your video about?</label><input type="text" id="subject" name="subject" placeholder="A day at my bakery" autocomplete="off"></div>
