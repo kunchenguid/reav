@@ -715,7 +715,11 @@ def overlay_card(frame, card, t):
     layer = Image.new("RGBA", (OUT_W, OUT_H), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     if s == CREDIT:
-        d.text((48, OUT_H - 56), s, font=font("sans", 24, 500), fill=(236, 236, 238, int(235 * alpha)), anchor="ls", stroke_width=3, stroke_fill=(12, 12, 13, int(200 * alpha)))
+        f = font("sans", 24, 500)
+        w = f.getlength(s)
+        # Above the band where the shot sheet's own tile captions pass during the pull-back.
+        d.rounded_rectangle((34, OUT_H - 146, 62 + w, OUT_H - 110), 10, fill=(12, 12, 13, int(200 * alpha)))
+        d.text((48, OUT_H - 120), s, font=f, fill=(236, 236, 238, int(235 * alpha)), anchor="ls")
     else:
         f = font("sans", 38, 500)
         w = f.getlength(s)
