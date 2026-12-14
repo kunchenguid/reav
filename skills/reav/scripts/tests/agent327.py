@@ -15,6 +15,11 @@ With --allow-download (after consent for the TransNetV2 package and weights),
 also run that check and its join: every reference cut then sits in shots.json,
 fades, dissolves and wipes stay, each boundary names its detector, and the cuts
 on the beat and motion per shot follow the joined list.
+
+The measure step also hands over the shot pack: shot sheets with a tile for
+every shot in shots.json, a summary.md whose shot count is the length of
+shots.json, and speech taken without asking. Agent 327's automatic captions
+have no punctuation, so the wording comes from the uploader's captions.
 """
 
 import argparse
@@ -55,6 +60,22 @@ def pair(times):
             missed.append(t)
     extra = [x for i, x in enumerate(times) if i not in used]
     return missed, extra
+
+
+def shot_pack(root, result):
+    """The sheets and summary describe the shot list as it stands."""
+    shots = json.loads((root / "measures/shots.json").read_text())
+    summary = (root / "summary.md").read_text()
+    assert f"\n- {len(shots)} shots: average " in summary, summary[:600]
+    sheets = json.loads((root / "sheets/shots.json").read_text())
+    tiles = sheets["tiles"]
+    assert result.get("shot_sheets", sheets["files"]) == sheets["files"]
+    assert len(sheets["files"]) == -(-len(tiles) // 16) and sheets["cellw"] == 320
+    assert sorted({t["shot"] for t in tiles}) == [s["shot"] for s in shots]
+    for t in tiles:
+        s = shots[t["shot"] - 1]
+        assert s["start_time"] <= t["time"] < s["end_time"], (t, s)
+    return len(shots)
 
 
 def boundaries(root):
@@ -100,6 +121,10 @@ with tempfile.TemporaryDirectory() as temp:
     assert not lost, lost
     # Every boundary names its pass, and that pass's limits come with the result.
     assert all(s["pass"] in result["passes"] and s["detector"] == "reav" for s in shots)
+    shot_pack(root, result)
+    tr = json.loads((root / "measures/transcript.json").read_text())
+    assert tr["method"] == "captions" and tr["wording_kind"] == "uploader", tr
+    assert tr["words"] and (root / "measures/sentences.json").is_file()
     alignment = result["audio"]["cut_alignment"]
     assert alignment["total"] == sum(
         s["transition_in"] == "cut" for s in shots
@@ -109,6 +134,7 @@ with tempfile.TemporaryDirectory() as temp:
         joined = call("extra", root, "transnet", "--allow-download")
         after = boundaries(root)
         assert joined["shots"] == len(after) + 1
+        assert shot_pack(root, {}) == len(after) + 1
         missed, _ = pair([s["start_time"] for s in after])
         assert not missed, missed
         soft = [s for s in shots if s["transition_in"] != "cut"]

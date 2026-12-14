@@ -21,6 +21,8 @@ def query():
             "motion",
             "speech",
             "transnet",
+            "transcript",
+            "sentences",
         ],
     )
     p.add_argument("start", type=float)
@@ -96,6 +98,15 @@ def query():
             data["stale"] = (
                 "The shot list changed after this ran; run extra.py motion again."
             )
+    elif v == "transcript":
+        s = read(v)
+        data = {
+            "whole_video": {
+                k: x for k, x in s.items() if k not in ("segments", "words")
+            },
+            "segments": [x for x in s["segments"] if overlaps(x["start"], x["end"])],
+            "words": [x for x in s["words"] if a <= x["start"] < b],
+        }
     elif v == "scores":
         data = [[t, x] for t, x in read(v) if a <= t < b]
     elif v == "shots":

@@ -12,11 +12,12 @@ from core import (
     main,
     open_folder,
     parser,
-    save,
     save_measure,
 )
 from pictures import extract
 from sound import audio
+from summary import pack, speech_files
+from transcript import transcript
 from visual import colours, scenes
 
 
@@ -35,6 +36,12 @@ def measure():
             [r["time"] for r in edits["boundaries"] if r["kind"] == "cut"],
         )
         save_measure(out / "audio.json", sound)
+        speech_files(
+            root,
+            f,
+            transcript(root, f, load(out / "captions.json")),
+            load(out / "shots.json"),
+        )
         m["barcode"] = "measures/barcode.png"
         m["sheets"] = extract(
             root,
@@ -44,14 +51,19 @@ def measure():
             max(1, math.ceil(f["duration"] / 600)),
             overview=True,
         )
-        save(root / "manifest.json", m)
+        pack(root, m)
     else:
         current(root)
         edits, visual, sound = [
             load(out / (key + ".json")) for key in ("edits", "visual", "audio")
         ]
+        if "shot_sheets" not in m:
+            # Measured before shot sheets existed: add them, speech and the summary.
+            pack(root, m)
+    tr = load(out / "transcript.json")
     emit(
         {
+            "summary": "summary.md",
             "facts": brief(f),
             "frames": edits["frames"],
             "shots": len(edits["boundaries"]) + 1,
@@ -66,10 +78,17 @@ def measure():
             ],
             "audio": {k: v for k, v in sound.items() if not isinstance(v, list)},
             "captions": len(load(out / "captions.json")),
-            "pictures": [m["barcode"], *m["sheets"]["files"]],
+            "speech": {
+                "method": tr["method"],
+                "words": len(tr["words"]),
+                "tried": tr["tried"],
+            },
+            "shot_sheets": m["shot_sheets"]["files"],
+            "overview": m["sheets"]["files"],
+            "barcode": m["barcode"],
             "samples": m["sheets"]["count"],
             "step": m["sheets"]["step"],
-            "limits": "First 10 long shots and 5 stretches per lag; see measures/ for all. Boundaries, repeats and pulse are estimates; check them in strips.",
+            "limits": "Read summary.md first, then the shot sheets in order; the overview is for long takes and motion. First 10 long shots and 5 stretches per lag; see measures/ for all. Boundaries, tempo and speech are estimates with their limits in summary.md; check them in strips.",
         }
     )
 

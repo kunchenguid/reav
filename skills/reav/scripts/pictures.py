@@ -1,7 +1,10 @@
+import bisect
+import io
 import math
 import re
 import subprocess
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -146,4 +149,139 @@ def extract(
     }
     save(root / f"sheets/{name}.json", result)
     register(root, [f"sheets/{name}.json"])
+    return result
+
+
+def sample_times(shots, duration, max_tiles=96):
+    """(shot, time) samples: one per shot, more for long shots, as vre 1.1.0 picks them.
+
+    A shot gets one tile per interval of its length, at the middle of each
+    part; the interval starts at max(5 s, duration / 64) and grows by half
+    until the tiles fit. More shots than max_tiles still get one tile each.
+    """
+    interval = max(5.0, duration / 64.0)
+    while True:
+        out = []
+        for s in shots:
+            length = s["end_time"] - s["start_time"]
+            n = max(1, math.ceil(length / interval))
+            out += [
+                (s["shot"], s["start_time"] + length * (k + 0.5) / n) for k in range(n)
+            ]
+        if len(out) <= max_tiles or interval > duration:
+            if len(out) > max_tiles:
+                out = [
+                    (s["shot"], (s["start_time"] + s["end_time"]) / 2) for s in shots
+                ]
+            return out
+        interval *= 1.5
+
+
+def tile_box(aspect, box=320):
+    w, h = map(int, aspect.split(":"))
+    if w >= h:
+        return box, max(2, round(box * h / w / 2) * 2)
+    return max(2, round(box * w / h / 2) * 2), box
+
+
+def shot_sheets(root, f, shots, frames, max_tiles=96):
+    """Numbered shot sheets: 4 x 4 tiles of 320 px, each labelled '#shot m:ss.mmm'.
+
+    frames are the decoded frame times (scores.json); each sample moves to the
+    first frame at or after it inside its shot, so the label is the frame shown.
+    """
+    media = root / f["media"]
+    by_shot = {s["shot"]: s for s in shots}
+    samples = []
+    for shot, t in sample_times(shots, f["duration"], max_tiles):
+        s = by_shot[shot]
+        i = bisect.bisect_left(frames, t - 1e-6)
+        if i == len(frames) or frames[i] >= s["end_time"]:
+            i = max(0, bisect.bisect_left(frames, s["start_time"] - 1e-6))
+        samples.append((shot, frames[min(i, len(frames) - 1)]))
+    cw, ch = tile_box(f["aspect"])
+    quarter = 0.25 / (f["fps"] or 25)
+
+    def grab(t):
+        # Seeking a quarter frame early lands on the frame whose time is t,
+        # even when its stored time rounds a microsecond below t.
+        raw = run(
+            ff(
+                media,
+                "-map",
+                f"0:{f['video_index']}",
+                "-frames:v",
+                "1",
+                "-vf",
+                f"scale={cw}:{ch}",
+                "-f",
+                "image2pipe",
+                "-vcodec",
+                "png",
+                "-",
+                start=max(0, t - quarter),
+            )
+        )
+        return raw or None
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        raws = list(pool.map(grab, [t for _, t in samples]))
+
+    pad, lab, cols, rows = 4, 22, 4, 4
+    per = cols * rows
+    width = cols * (cw + pad) + pad
+    font = ImageFont.load_default(size=16)
+    files, tiles = [], []
+    for offset in range(0, len(samples), per):
+        batch = samples[offset : offset + per]
+        height = pad + math.ceil(len(batch) / cols) * (ch + lab + pad)
+        sheet = Image.new("RGB", (width, height), "#141414")
+        draw = ImageDraw.Draw(sheet)
+        file = f"sheets/shots-{len(files) + 1:03}.jpg"
+        for i, (shot, t) in enumerate(batch):
+            x = pad + i % cols * (cw + pad)
+            y = pad + i // cols * (ch + lab + pad)
+            raw = raws[offset + i]
+            if raw:
+                with Image.open(io.BytesIO(raw)) as im:
+                    sheet.paste(im.convert("RGB"), (x, y + lab))
+            else:
+                draw.rectangle(
+                    (x, y + lab, x + cw - 1, y + lab + ch - 1), fill="#3c0000"
+                )
+                draw.text((x + 6, y + lab + 6), "no frame", fill="#ffb4b4", font=font)
+            ms = round(t * 1000)
+            draw.text(
+                (x + 2, y + 2),
+                f"#{shot}  {ms // 60000}:{ms // 1000 % 60:02}.{ms % 1000:03}",
+                fill="#ffe678",
+                font=font,
+            )
+            tiles.append(
+                {
+                    "sheet": file,
+                    "tile": i + 1,
+                    "row": i // cols + 1,
+                    "col": i % cols + 1,
+                    "shot": shot,
+                    "time": t,
+                }
+            )
+        sheet.save(root / file, quality=88)
+        files.append(file)
+    result = {
+        "files": files,
+        "count": len(samples),
+        "shots": len(shots),
+        "tiles": tiles,
+        "cols": cols,
+        "rows": rows,
+        "cellw": cw,
+        "cellh": ch,
+        "width": width,
+        "pad": pad,
+        "lab": lab,
+    }
+    save(root / "sheets/shots.json", result)
+    register(root, [*files, "sheets/shots.json"])
     return result

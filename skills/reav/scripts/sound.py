@@ -9,17 +9,17 @@ from core import ff
 def rhythm(onsets):
     # 120 envelopes/s; score a dominant pulse, not a claim of metre or downbeat.
     if len(onsets) < 480 or not np.any(onsets):
-        return None, []
+        return None, [], None
     x = np.array(onsets)
     x = np.minimum(x, x.mean() * 6)
     x -= x.mean()
     corr = np.fft.irfft(abs(np.fft.rfft(x, n=2 * len(x))) ** 2)[:900]
     if corr[0] <= 0:
-        return None, []
+        return None, [], None
     corr /= corr[0]
     lag = max(range(36, 104), key=lambda k: corr[k] + 0.5 * corr[2 * k])
     if corr[lag] < 0.08:
-        return None, []
+        return None, [], round(float(corr[lag]), 3)
     # Refine spacing over eight cycles to reduce cumulative grid drift.
     period = max(range(8 * lag - 12, 8 * lag + 13), key=lambda k: corr[k]) / 8
     grid = np.arange(0, len(x), period)
@@ -27,9 +27,38 @@ def rhythm(onsets):
         range(round(period)),
         key=lambda i: x[(grid[grid + i < len(x)] + i).astype(int)].mean(),
     )
-    return round(7200 / period, 2), [
-        round(i / 120, 4) for i in np.arange(phase, len(x), period)
-    ]
+    return (
+        round(7200 / period, 2),
+        [round(i / 120, 4) for i in np.arange(phase, len(x), period)],
+        round(float(corr[lag]), 3),
+    )
+
+
+def pick_onsets(flux):
+    """Onset times from the 120/s spectral flux: local peaks over mean + 1.5 sd in a 1 s window, 70 ms apart."""
+    x = np.asarray(flux, float)
+    if len(x) < 3 or not np.any(x):
+        return []
+    k = np.ones(121) / 121
+    mean = np.convolve(x, k, "same")
+    sd = np.sqrt(np.maximum(0, np.convolve(x * x, k, "same") - mean**2))
+    # The floor keeps near-silent hiss from counting; 5% of the 99th percentile.
+    floor = 0.05 * np.percentile(x, 99)
+    peaks = (
+        np.flatnonzero(
+            (x[1:-1] > mean[1:-1] + 1.5 * sd[1:-1])
+            & (x[1:-1] >= x[:-2])
+            & (x[1:-1] >= x[2:])
+            & (x[1:-1] > floor)
+        )
+        + 1
+    )
+    out, last = [], -100
+    for i in peaks.tolist():
+        if i - last >= 9:
+            out.append(round(i / 120, 3))
+            last = i
+    return out
 
 
 def audio(media, f, cuts):
@@ -109,11 +138,14 @@ def audio(media, f, cuts):
             prev = mag[-1]
         if process.wait():
             raise ValueError("Audio decoding failed")
-    tempo, beats = rhythm(onsets)
+    tempo, beats, confidence = rhythm(onsets)
     beats = [t for t in beats if t < f["duration"]]
+    picked = [t for t in pick_onsets(onsets) if t < f["duration"]]
     result = {
         "tempo": tempo,
+        "tempo_confidence": confidence,
         "beats": beats,
+        "onsets": picked,
         "energy_db_per_s": energy,
         "brightness_hz": brightness,
         "silence": silence,
@@ -122,22 +154,32 @@ def audio(media, f, cuts):
         "true_peak_dbfs": reading("Peak"),
     }
     if beats:
+        result["beat_support"] = round(
+            sum(near(picked, t, 0.07) for t in beats) / len(beats), 3
+        )
         result["cut_alignment"] = cut_alignment(beats, cuts, f["duration"])
+    if picked:
+        result["onset_alignment"] = cut_alignment(picked, cuts, f["duration"], 0.0625)
     return result
 
 
-def cut_alignment(beats, cuts, duration):
-    """Hard cuts within an eighth of a second of the beat grid, against chance.
+def near(times, t, radius):
+    i = np.searchsorted(times, t)
+    return any(abs(t - x) <= radius for x in times[max(0, i - 1) : i + 1])
+
+
+def cut_alignment(beats, cuts, duration, radius=0.125):
+    """Hard cuts within radius seconds of the beat grid (or onsets), against chance.
 
     Soft transitions are left out: their time is the middle of a blend, not an edit point.
+    Chance is the share of the timeline within radius of a mark, overlaps counted once.
     """
-    radius = 0.125
-    covered = sum(min(t + radius, duration) - max(0, t - radius) for t in beats)
-    indexes = np.searchsorted(beats, cuts)
-    hits = sum(
-        any(abs(t - b) <= radius for b in beats[max(0, i - 1) : i + 1])
-        for i, t in zip(indexes, cuts)
-    )
+    covered, reach = 0.0, 0.0
+    for t in beats:
+        a, b = max(0.0, t - radius, reach), min(t + radius, duration)
+        covered += max(0.0, b - a)
+        reach = max(reach, b)
+    hits = sum(near(beats, t, radius) for t in cuts)
     return {
         "hits": int(hits),
         "total": len(cuts),
