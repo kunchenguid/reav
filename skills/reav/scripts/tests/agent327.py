@@ -1,0 +1,128 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+"""Cut-driven regression: Blender Studio's Agent 327: Operation Barbershop.
+
+Pass the link in agent-327-cuts.json or an authorized local copy. The shot
+list must hold the cuts the film has: at least 60 of the 71 TransNetV2 cuts in
+agent-327-cuts.json within two frames, with at most 9 other boundaries. A
+boundary at a time checked by eye as a real cut is not an extra. The old rule
+kept 1 of the 71 and called 0 to 204.75 s one take.
+
+With --allow-download (after consent for the TransNetV2 package and weights),
+also run that check and its join: every reference cut then sits in shots.json,
+fades, dissolves and wipes stay, each boundary names its detector, and the cuts
+on the beat and motion per shot follow the joined list.
+"""
+
+import argparse
+import json
+import subprocess
+import tempfile
+from pathlib import Path
+
+scripts = Path(__file__).resolve().parents[1]
+fixture = json.loads(Path(__file__).with_name("agent-327-cuts.json").read_text())
+reference = fixture["reference"]["cuts"]
+frame = 1 / fixture["fps"]
+real = [
+    float(t) for t, note in fixture["checked_by_eye"].items() if note.startswith("cut")
+]
+
+
+def call(script, root, *args):
+    raw = subprocess.check_output(
+        ["uv", "run", scripts / (script + ".py"), root, *args]
+    )
+    assert len(raw) <= 32768
+    return json.loads(raw)
+
+
+def pair(times):
+    """One-to-one matches within two frames, nearest first."""
+    used, missed = set(), []
+    for t in reference:
+        near = [
+            (abs(t - x), i)
+            for i, x in enumerate(times)
+            if i not in used and abs(t - x) <= 2 * frame + 1e-6
+        ]
+        if near:
+            used.add(min(near)[1])
+        else:
+            missed.append(t)
+    extra = [x for i, x in enumerate(times) if i not in used]
+    return missed, extra
+
+
+def boundaries(root):
+    shots = call("query", root, "shots", "0", str(fixture["duration_s"]))["data"][
+        "shots"
+    ]
+    return shots[1:]
+
+
+p = argparse.ArgumentParser(allow_abbrev=False)
+p.add_argument("source")
+p.add_argument("--allow-download", action="store_true")
+args = p.parse_args()
+with tempfile.TemporaryDirectory() as temp:
+    root = Path(temp) / "film"
+    call("fetch", root, args.source)
+    result = call("measure", root)
+    shots = boundaries(root)
+    missed, extra = pair([s["start_time"] for s in shots])
+    extra = [t for t in extra if not any(abs(t - x) <= 2 * frame for x in real)]
+    print(
+        "reav:",
+        len(reference) - len(missed),
+        "of",
+        len(reference),
+        "found;",
+        len(extra),
+        "extra",
+    )
+    print("missed:", missed)
+    print(
+        "extra:",
+        [(s["start_time"], s["pass"]) for s in shots if s["start_time"] in extra],
+    )
+    assert len(reference) - len(missed) >= 60, missed
+    assert len(extra) <= 9, extra
+    assert not result["long_shots"], result["long_shots"]
+    # Every boundary names its pass, and that pass's limits come with the result.
+    assert all(s["pass"] in result["passes"] and s["detector"] == "reav" for s in shots)
+    alignment = result["audio"]["cut_alignment"]
+    assert alignment["total"] == sum(
+        s["transition_in"] == "cut" for s in shots
+    ), alignment
+    if args.allow_download:
+        call("extra", root, "motion")
+        joined = call("extra", root, "transnet", "--allow-download")
+        after = boundaries(root)
+        assert joined["shots"] == len(after) + 1
+        missed, _ = pair([s["start_time"] for s in after])
+        assert not missed, missed
+        soft = [s for s in shots if s["transition_in"] != "cut"]
+        assert soft and all(
+            any(s["start_time"] == x["start_time"] for x in after) for s in soft
+        )
+        assert {s["detector"] for s in after} == {
+            "reav",
+            "TransNetV2",
+            "reav + TransNetV2",
+        }
+        audio = call("query", root, "audio", "0", "1")["data"]["whole_video"]
+        assert audio["cut_alignment"]["total"] == sum(
+            s["transition_in"] == "cut" for s in after
+        )
+        motion = call("query", root, "motion", "0", str(fixture["duration_s"]))["data"]
+        assert "stale" in motion
+        call("extra", root, "motion")
+        motion = call("query", root, "motion", "0", str(fixture["duration_s"]))["data"]
+        assert "stale" not in motion and len(motion["rows"]) == len(after) + 1
+        print(
+            "joined:", len(after) + 1, "shots;", alignment, "->", audio["cut_alignment"]
+        )
+    print("Agent 327 passed")

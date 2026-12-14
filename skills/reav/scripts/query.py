@@ -83,19 +83,33 @@ def query():
             rows = [
                 r
                 for r in rows
-                if any(a <= r[k] < b for k in ("scene", "transnet") if k in r)
+                if any(a <= r[k] < b for k in ("reav", "transnet") if k in r)
             ]
         else:
             rows = [
                 r for r in rows if overlaps(r["start"], r["end"]) or a <= r["start"] < b
             ]
         data = {"whole_video": result, "rows": rows}
+        if v == "motion" and result.get("detectors") != read("edits").get(
+            "detectors", ["reav"]
+        ):
+            data["stale"] = (
+                "The shot list changed after this ran; run extra.py motion again."
+            )
     elif v == "scores":
         data = [[t, x] for t, x in read(v) if a <= t < b]
     elif v == "shots":
+        edits = read("edits")
+        shots = [s for s in read(v) if overlaps(s["start_time"], s["end_time"])]
         data = {
-            "shots": [s for s in read(v) if overlaps(s["start_time"], s["end_time"])],
-            "other_candidates": [t for t in read("edits")["candidates"] if a <= t < b],
+            "shots": shots,
+            "detectors": edits.get("detectors", ["reav"]),
+            "passes": {
+                p: x["limits"]
+                for p, x in edits.get("passes", {}).items()
+                if any(s.get("pass") == p for s in shots)
+            },
+            "other_candidates": [t for t in edits["candidates"] if a <= t < b],
         }
     else:
         data = [

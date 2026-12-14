@@ -122,18 +122,26 @@ def audio(media, f, cuts):
         "true_peak_dbfs": reading("Peak"),
     }
     if beats:
-        duration = f["duration"]
-        radius = 0.125
-        covered = sum(min(t + radius, duration) - max(0, t - radius) for t in beats)
-        indexes = np.searchsorted(beats, cuts)
-        hits = sum(
-            any(abs(t - b) <= radius for b in beats[max(0, i - 1) : i + 1])
-            for i, t in zip(indexes, cuts)
-        )
-        result["cut_alignment"] = {
-            "hits": hits,
-            "total": len(cuts),
-            "radius_s": radius,
-            "chance": round(covered / duration, 4),
-        }
+        result["cut_alignment"] = cut_alignment(beats, cuts, f["duration"])
     return result
+
+
+def cut_alignment(beats, cuts, duration):
+    """Hard cuts within an eighth of a second of the beat grid, against chance.
+
+    Soft transitions are left out: their time is the middle of a blend, not an edit point.
+    """
+    radius = 0.125
+    covered = sum(min(t + radius, duration) - max(0, t - radius) for t in beats)
+    indexes = np.searchsorted(beats, cuts)
+    hits = sum(
+        any(abs(t - b) <= radius for b in beats[max(0, i - 1) : i + 1])
+        for i, t in zip(indexes, cuts)
+    )
+    return {
+        "hits": int(hits),
+        "total": len(cuts),
+        "radius_s": radius,
+        "chance": round(covered / duration, 4),
+        "counts": "hard cuts only",
+    }

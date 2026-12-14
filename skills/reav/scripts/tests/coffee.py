@@ -4,8 +4,9 @@
 # ///
 """Run with a local copy of Blender Studio's Coffee Run (2020, CC BY 4.0).
 
-The skill's acceptance example requires detecting internal repetition and
-palette shifts even when a conservative cut list hides the film's structure.
+The film is one seamless loop: few hard cuts, joined by wipes and blends. The
+shot list must hold the scene transitions the frame-based passes find, and the
+repeat, tempo and colour checks must hold as before.
 """
 
 import json
@@ -29,10 +30,14 @@ with tempfile.TemporaryDirectory() as temp:
     root = Path(temp) / "film"
     call("fetch", root, sys.argv[1])
     result = call("measure", root)
-    assert any(
-        s["flag"] and s["end_time"] - s["start_time"] > 150
-        for s in result["long_shots"]
-    ), result["long_shots"]
+    shots = call("query", root, "shots", "0", "184")["data"]["shots"]
+    # The same roof sweeps in across the frame once per loop (checked by eye).
+    for t in (7.7, 57.9, 108.1):
+        assert any(
+            abs(s["start_time"] - t) <= 0.1 and s["transition_in"] != "cut"
+            for s in shots
+        ), (t, shots)
+    assert not result["long_shots"], result["long_shots"]
     assert abs(result["repeats"][0]["lag"] - 50) <= 1
     # The reference measurement (22050 Hz, 512-sample hops) rounds to 18
     # hops per beat, i.e. 143.55 BPM.

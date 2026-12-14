@@ -259,11 +259,14 @@ def lanes(root, manifest, board, duration):
         number(pair[1], "palette_boundaries.distance", 0)
     result.append({"type": "ticks", "label": "Colour changes", "at": changes})
     shots = array(measure("shots"), "shots", 1)
-    cuts = []
-    for shot in shots:
+    cuts, soft = [], []
+    for shot in shots[1:]:
         fields(shot, "shots", "")
-        cuts.append(number(shot.get("start_time"), "shots.start_time", 0, duration))
-    result.append({"type": "ticks", "label": "Cuts", "cls": "strong", "at": cuts[1:]})
+        t = number(shot.get("start_time"), "shots.start_time", 0, duration)
+        (cuts if shot.get("transition_in", "cut") == "cut" else soft).append(t)
+    result.append({"type": "ticks", "label": "Cuts", "cls": "strong", "at": cuts})
+    if soft:
+        result.append({"type": "ticks", "label": "Transitions", "at": soft})
     audio = measure("audio")
     fields(audio, "audio", "")
     levels = array(audio["energy_db_per_s"], "energy_db_per_s")
