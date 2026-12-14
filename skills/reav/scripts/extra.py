@@ -9,7 +9,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from core import emit, load, main, open_folder, parser, save_measure
+from core import current, emit, load, main, open_folder, parser, save_measure
 from cuts import join, write
 from sound import cut_alignment
 
@@ -30,6 +30,8 @@ def extra():
     facts = open_folder(a.folder)["facts"]
     out = root / "measures"
     path = out / (view + ".json")
+    if view in ("motion", "transnet"):
+        current(root)
     cached = path.exists()
     if cached and view == "motion":
         # Motion is per shot; a later TransNetV2 join changes the shots.

@@ -86,5 +86,16 @@
   "198.458": "cut",
   "198.833": "cut",
   "199.292": "cut"
+ },
+ "scored_jump_cuts": {
+  "note": "Real cuts inside fast action that only the scored-jump pass finds: TransNetV2 cuts, plus 91.75 checked by eye",
+  "times": [
+   91.75,
+   99.292,
+   104.708,
+   110.333,
+   114.833,
+   136.208
+  ]
  }
 }

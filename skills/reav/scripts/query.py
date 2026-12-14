@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-from core import emit, interval, load, main, open_folder, parser
+from core import current, emit, interval, load, main, open_folder, parser
 
 
 def query():
@@ -31,6 +31,8 @@ def query():
     b = args.end
     v = args.view
     interval(a, b, open_folder(args.folder)["facts"]["duration"])
+    if v in ("shots", "motion", "transnet"):
+        current(args.folder)
 
     def read(name):
         return load(r / (name + ".json"))
@@ -90,9 +92,7 @@ def query():
                 r for r in rows if overlaps(r["start"], r["end"]) or a <= r["start"] < b
             ]
         data = {"whole_video": result, "rows": rows}
-        if v == "motion" and result.get("detectors") != read("edits").get(
-            "detectors", ["reav"]
-        ):
+        if v == "motion" and result.get("detectors") != read("edits")["detectors"]:
             data["stale"] = (
                 "The shot list changed after this ran; run extra.py motion again."
             )
@@ -103,11 +103,11 @@ def query():
         shots = [s for s in read(v) if overlaps(s["start_time"], s["end_time"])]
         data = {
             "shots": shots,
-            "detectors": edits.get("detectors", ["reav"]),
+            "detectors": edits["detectors"],
             "passes": {
                 p: x["limits"]
-                for p, x in edits.get("passes", {}).items()
-                if any(s.get("pass") == p for s in shots)
+                for p, x in edits["passes"].items()
+                if any(s["pass"] == p for s in shots)
             },
             "other_candidates": [t for t in edits["candidates"] if a <= t < b],
         }

@@ -160,10 +160,10 @@ def find_transitions(G, times, fps, scores, jump=JUMP):
             j = next((j for j in (i, i - 1, i + 1) if j in hard), i)
             hard[j] = s
     if jump is not None:
-        # Added after the port: inside fast action the frames around a cut
-        # already change a lot, so the spike test's 3x bar misses it. A
-        # middling scene score with a 1.5x local jump finds it. Checked on
-        # Agent 327 and Tears of Steel against TransNetV2 and by eye.
+        # Inside fast action the frames around a cut already change a lot, so
+        # the spike test's 3x bar misses it; a middling scene score with a
+        # 1.5x local jump finds it. 0.15, not lower: at 0.12 a flash inside
+        # one shot of Tears of Steel passed.
         for i in range(1, n):
             if (
                 jump <= scores[i] <= SCENE
@@ -229,7 +229,7 @@ def find_transitions(G, times, fps, scores, jump=JUMP):
             continue
         idx = np.arange(k, n - k)
         dab = mad(G[2 * k :], G[: n - 2 * k])
-        jump = np.lib.stride_tricks.sliding_window_view(cons[1:], 2 * k).max(1)[
+        widest = np.lib.stride_tricks.sliding_window_view(cons[1:], 2 * k).max(1)[
             : len(idx)
         ]
         keep = (
@@ -240,7 +240,7 @@ def find_transitions(G, times, fps, scores, jump=JUMP):
             & (means[idx + k] >= 30)
             & (dab >= 20)
             & (taken[idx + k + 1] - taken[idx - k] == 0)
-            & ~(jump > 0.5 * dab)
+            & ~(widest > 0.5 * dab)
         )
         for i, d in zip(idx[keep].tolist(), dab[keep].tolist()):
             A, B, M = (G[j].astype(np.int16) for j in (i - k, i + k, i))

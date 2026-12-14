@@ -7,8 +7,9 @@
 Pass the link in agent-327-cuts.json or an authorized local copy. The shot
 list must hold the cuts the film has: at least 60 of the 71 TransNetV2 cuts in
 agent-327-cuts.json within two frames, with at most 9 other boundaries. A
-boundary at a time checked by eye as a real cut is not an extra. The old rule
-kept 1 of the 71 and called 0 to 204.75 s one take.
+boundary at a time checked by eye as a real cut is not an extra. The cuts the
+scored-jump pass alone recovers, the motion-blur cut at 104.708 s among them,
+must be found.
 
 With --allow-download (after consent for the TransNetV2 package and weights),
 also run that check and its join: every reference cut then sits in shots.json,
@@ -91,6 +92,12 @@ with tempfile.TemporaryDirectory() as temp:
     assert len(reference) - len(missed) >= 60, missed
     assert len(extra) <= 9, extra
     assert not result["long_shots"], result["long_shots"]
+    lost = [
+        t
+        for t in fixture["scored_jump_cuts"]["times"]
+        if not any(abs(t - s["start_time"]) <= 2 * frame + 1e-6 for s in shots)
+    ]
+    assert not lost, lost
     # Every boundary names its pass, and that pass's limits come with the result.
     assert all(s["pass"] in result["passes"] and s["detector"] == "reav" for s in shots)
     alignment = result["audio"]["cut_alignment"]

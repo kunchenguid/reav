@@ -75,6 +75,15 @@ def open_folder(folder):
     return m
 
 
+def current(root):
+    """Stop on a folder whose shot list predates per-boundary kinds and passes."""
+    edits = root / "measures/edits.json"
+    if edits.exists() and "boundaries" not in load(edits):
+        raise ValueError(
+            "This folder was measured by an earlier reav without shot boundaries. Measure the video again in a new evidence folder."
+        )
+
+
 def interval(a, b, d):
     if not (0 <= a < b <= d and math.isfinite(d)):
         raise ValueError(f"Expected 0 <= start < end <= {d} seconds")

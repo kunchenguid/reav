@@ -4,7 +4,17 @@
 # ///
 import math
 
-from core import brief, emit, load, main, open_folder, parser, save, save_measure
+from core import (
+    brief,
+    current,
+    emit,
+    load,
+    main,
+    open_folder,
+    parser,
+    save,
+    save_measure,
+)
 from pictures import extract
 from sound import audio
 from visual import colours, scenes
@@ -36,6 +46,7 @@ def measure():
         )
         save(root / "manifest.json", m)
     else:
+        current(root)
         edits, visual, sound = [
             load(out / (key + ".json")) for key in ("edits", "visual", "audio")
         ]

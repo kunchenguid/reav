@@ -8,7 +8,10 @@ Rule: after the join, the shots cover the whole runtime in order with no gap,
 overlap or empty shot; every frame-based boundary more than one frame from
 either end is still a boundary with its kind and pass; and every TransNetV2
 cut more than one frame from either end lies within two frames of a boundary,
-or inside a soft transition's span.
+or inside a soft transition's span. Each boundary names the detector that
+found it: TransNetV2 alone only for a TransNetV2 cut, reav for a frame-based
+boundary, and reav + TransNetV2 only for a frame-based boundary with a
+TransNetV2 cut in reach.
 
 Bound: a 9-frame film at 4 fps, every assignment of none, a cut or a dissolve
 (two frames long) to frames 1 to 7, and every set of TransNetV2 cuts on those
@@ -72,4 +75,28 @@ for kinds in itertools.product((None, "cut", "dissolve"), repeat=len(inner)):
                     )
                     for r in kept
                 ), (rows, cuts, kept)
+        frame_based = {(r["time"], r["kind"], r["pass"]) for r in rows}
+        for r in kept:
+            near = [
+                c
+                for c in cuts
+                if abs(c - r["time"]) <= 2 / FPS + 1e-9
+                or (
+                    r["kind"] != "cut"
+                    and abs(c - r["time"]) <= r["transition_s"] / 2 + 2 / FPS
+                )
+            ]
+            if r["pass"] == "TransNetV2":
+                assert r["detector"] == "TransNetV2" and r["time"] in cuts, (
+                    rows,
+                    cuts,
+                    kept,
+                )
+                continue
+            assert (r["time"], r["kind"], r["pass"]) in frame_based, (rows, cuts, kept)
+            if r["detector"] == "reav + TransNetV2":
+                assert near, (rows, cuts, kept)
+            else:
+                assert r["detector"] == "reav", (rows, cuts, kept)
+                assert r["time"] not in cuts, (rows, cuts, kept)
 print("Join rule held on", cases, "cases")
