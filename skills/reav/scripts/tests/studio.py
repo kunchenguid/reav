@@ -6,6 +6,11 @@
 
 The teardown must keep label counts separate from the audit, never promote an
 unsupported claim, and keep the last usable pair when an edit is invalid.
+
+The ledger is written the way a reading writes it: the field test found readers
+adding 20 to 30 claims one call at a time and editing verdicts by hand, so the
+whole candidate ledger goes in with one add, a batch with one bad row writes
+nothing and names that row, and verdicts go in one at a time with verdict.
 """
 
 import json
@@ -16,7 +21,23 @@ import tempfile
 from pathlib import Path
 
 builder = Path(__file__).resolve().parents[1] / "board.py"
+ledger = builder.with_name("claims.py")
 source = Path(sys.argv[1])
+
+
+def claims(root, *args, stdin=None, error=None):
+    result = subprocess.run(
+        [sys.executable, ledger, root, *args],
+        input=stdin,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if error:
+        assert result.returncode and error in result.stderr, result
+    else:
+        assert not result.returncode, result.stderr
+        return json.loads(result.stdout)
 
 
 def write(root, name, value):
@@ -113,10 +134,21 @@ with tempfile.TemporaryDirectory() as temp:
                     if key == "repeat"
                     else "sheets/overview-001.jpg"
                 ],
-                "audit": "not shown" if key == "take" else "supported",
             }
         )
-    (root / "claims.jsonl").write_text("".join(json.dumps(c) + "\n" for c in rows))
+    (root / "claims.jsonl").write_text("")
+    bad = dict(rows[2], id="late", frames=[60])
+    batch = "".join(json.dumps(c) + "\n" for c in [*rows, bad])
+    claims(root, "add", stdin=batch, error="late: Frame outside cited spans")
+    assert (root / "claims.jsonl").read_text() == ""
+    added = claims(root, "add", stdin=json.dumps(rows))
+    assert added == {"added": [c["id"] for c in rows], "count": len(rows)}
+    for c in rows:
+        verdict = "not shown" if c["id"] == "take" else "supported"
+        claims(root, "verdict", c["id"], verdict)
+        c["audit"] = verdict
+    claims(root, "verdict", "nobody", "supported", error="Unknown claim id")
+    assert claims(root, "list") == rows
     result = run(root, data)
     assert result["labels"]["seen"] == 3 and result["labels"]["measured"] == 1
     assert result["labels"]["inferred"] == 0 and result["audit"]["not shown"] == 1
@@ -163,9 +195,7 @@ with tempfile.TemporaryDirectory() as temp:
         return report.split("## Choices\n", 1)[1].split("\n## ", 1)[0]
 
     assert "A pause" in choices()
-    stop = next(c for c in rows if c["id"] == "stop")
-    stop["audit"] = "not shown"
-    (root / "claims.jsonl").write_text("".join(json.dumps(c) + "\n" for c in rows))
+    claims(root, "verdict", "stop", "not shown")
     data["rechecks"].append(
         {"claim": "stop", "note": "The overview does not establish a complete stop."}
     )

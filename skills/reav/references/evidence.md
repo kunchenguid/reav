@@ -4,13 +4,15 @@ One directory per video. UTF-8 JSON, seconds from playback start, half-open span
 
 ## Writing and reading claims
 
-`claims.jsonl` has one object per line. `claims.py E add` reads one object from stdin; `get ID` isolates one claim with its paths and times for audit (each claim must fit 32 KiB); `check` validates the whole ledger, `audit` checks the [reviewed selection and counts](audit.md) against board.json and `list` returns it within the reply budget. Use the file directly for edits or a large ledger. Example for a strip from Blender Studio's *Coffee Run* (2020, CC BY 4.0):
+`claims.jsonl` has one object per line. `claims.py E add` reads one claim object, a JSON array of them or one object per line from stdin, and writes them all or none (an error names the row that stopped it): add the whole candidate ledger in one call. `verdict ID VERDICT` records one audit verdict; `get ID` isolates one claim with its paths and times for audit (each claim must fit 32 KiB); `check` validates the whole ledger, `audit` checks the [reviewed selection and counts](audit.md) against board.json and `list` returns it within the reply budget. Use the file directly for edits or a large ledger. Example for a strip from Blender Studio's *Coffee Run* (2020, CC BY 4.0):
 
 ```json
 {"id":"C1","kind":"seen","title":"A white fracture fills the frame","why":"The wipe hides the reset between runs.","evidence":"At 0:56 the bright lines spread across the outgoing image.","lens":"edit rhythm","spans":[[55.5,57]],"frames":[56.25,56.5],"paths":["sheets/55.5-57.0-strip-001.jpg"],"confidence":"high","audit":"supported"}
 ```
 
 Required: unique ASCII id starting with a letter then letters, digits, `_` or `-`; kind `measured`, `seen`, `inferred` or `unknown`; nonempty text title, why (interpretation), evidence and lens; one or more spans; frames (possibly empty, each time in a span); nonempty paths to existing files under measures, sheets or frames; confidence `low`, `medium` or `high`. Optional audit: `supported`, `contradicted` or `not shown`. Check validates structure and addresses, not truth. Label any separate assertion about intent or process inferred. For unknowns cite where you looked.
+
+State each time and number at the precision its source has. A sheet or overview samples the video: a gradual change (a fade, a title fading in, a level falling) is timed only to the sample step, so write “visible by 0:05, gone by 0:09 (1 s samples)”, not a start and end. A sheet tile shows one frame of its shot: a burst you list from tiles is the shots you saw, so say “among them” unless the shot list confirms you named every boundary. Quote levels as changes between seconds (`energy_db_per_s` is the mono mix, up to 3 dB below a per-channel meter). Fewer, checked numbers beat many approximate ones: each number in a claim is something the audit must confirm.
 
 ## Hosted observations
 

@@ -83,7 +83,13 @@ def append_claims(root, duration, prepare):
         items, ids, prefix = read_ledger(file, root, duration)
         added = prepare(items, ids.copy())
         for c in added:
-            check(c, root, duration)
+            try:
+                check(c, root, duration)
+            except KeyError as e:
+                # A batch is written whole or not at all; name the row that stopped it.
+                raise ValueError(f"{c.get('id', '?')}: missing field {e}") from None
+            except ValueError as e:
+                raise ValueError(f"{c.get('id', '?')}: {e}") from None
             if c["id"] in ids:
                 raise ValueError("Duplicate id")
             ids.add(c["id"])
@@ -101,13 +107,56 @@ def append_claims(root, duration, prepare):
         return items + added
 
 
+VERDICTS = ("supported", "contradicted", "not shown")
+
+
+def read_rows(text):
+    """One claim object, a JSON array of them, or one object per line."""
+    text = text.strip()
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        data = [json.loads(line) for line in text.split("\n") if line.strip()]
+    rows = data if isinstance(data, list) else [data]
+    if not rows or not all(isinstance(c, dict) for c in rows):
+        raise ValueError("Expected one or more claim objects")
+    return rows
+
+
+def set_verdict(root, duration, cid, verdict):
+    """Record one audit verdict in place; every other row stays byte for byte."""
+    with (root / "claims.jsonl").open("r+", encoding="utf8") as file:
+        if os.name == "nt":
+            import msvcrt
+
+            msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(file, fcntl.LOCK_EX)
+        items, ids, _ = read_ledger(file, root, duration)
+        if cid not in ids:
+            raise ValueError("Unknown claim id")
+        for c in items:
+            if c["id"] == cid:
+                c["audit"] = verdict
+        file.seek(0)
+        file.truncate()
+        file.write("".join(json.dumps(c, allow_nan=False) + "\n" for c in items))
+        file.flush()
+    return {"id": cid, "audit": verdict}
+
+
 def claims():
     p = parser()
-    p.add_argument("action", choices=["add", "check", "list", "get", "audit"])
+    p.add_argument("action", choices=["add", "check", "list", "get", "verdict", "audit"])
     p.add_argument("id", nargs="?")
+    p.add_argument("verdict", nargs="?", choices=VERDICTS)
     args = p.parse_args()
-    if (args.action == "get") != (args.id is not None):
-        p.error("Supply one id for get only")
+    if (args.action in ("get", "verdict")) != (args.id is not None):
+        p.error("Supply one id for get and verdict only")
+    if (args.action == "verdict") != (args.verdict is not None):
+        p.error("Supply a verdict for verdict only: " + ", ".join(VERDICTS))
     root = args.folder
     manifest = open_folder(root)
     duration = manifest["facts"]["duration"]
@@ -125,8 +174,11 @@ def claims():
                 raise ValueError(f"Missing supported finding: {c['id']}")
         return emit({"labels": board["labels"], "verdicts": board["audit"]})
     if args.action == "add":
-        claim = json.load(sys.stdin)
-        items = append_claims(root, duration, lambda items, ids: [claim])
+        added = read_rows(sys.stdin.read())
+        items = append_claims(root, duration, lambda items, ids: added)
+        return emit({"added": [c["id"] for c in added], "count": len(items)})
+    if args.action == "verdict":
+        return emit(set_verdict(root, duration, args.id, args.verdict))
     else:
         with (root / "claims.jsonl").open(encoding="utf8") as file:
             items, ids, _ = read_ledger(file, root, duration)
