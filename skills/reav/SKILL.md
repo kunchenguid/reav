@@ -9,11 +9,12 @@ For analysis and learning only. Respect rights and platform terms; use an author
 
 ## Get oriented
 
-Install with `npx skills add kunchenguid/reav`. Resolve `S` to the absolute `scripts` directory beside this file, `E` to the new evidence directory and `SOURCE` to the URL or local path. Use argument arrays, never evaluate source text as shell code. Scripts use Python 3.11+ through uv with inline dependencies. If uv is missing, run doctor with Python 3.11+. Install missing tools only with permission.
+Install with `npx skills add kunchenguid/reav`. Resolve `S` to the absolute `scripts` directory beside this file, `E` to the new evidence directory and `SOURCE` to the URL or local path. Use argument arrays, never evaluate source text as shell code. Scripts use Python 3.11+ through uv with inline dependencies. If uv is missing, run doctor with Python 3.11+. Install uv or media tools only with permission.
+
+Node 22+ and npx must already be on `PATH`. Run doctor first. If it fails, report its error and stop. Never download or install Node or npx.
 
 ```sh
-uv run "$S/doctor.py"
-uv run "$S/fetch.py" "$E" -- "$SOURCE"
+uv run "$S/doctor.py" && uv run "$S/fetch.py" "$E" -- "$SOURCE"
 ```
 
 On refusal stop: fetch already retried once. Offer a local file. Only if explicitly requested, pass `--cookies` with the path to the user's own exported cookie file before `--`; never inspect it or read browser credentials. `--language fr` requests a caption track; default is English and original JSON3 tracks when available. No word timings is not evidence of no speech.
@@ -100,7 +101,7 @@ Use the shipped kit, never write or restyle HTML, CSS or JavaScript per video. `
 uv run "$S/board.py" "$E"
 ```
 
-Fix any named field and rebuild. With no Node 22+ and npx, give the user `teardown.md` and the local `index.html` (interactive playback, no agent bridge). Otherwise open the board and wait for feedback. Keep the server private: the default may also serve local files on Tailscale. Use loopback and a fresh unused port for this session, keeping the same environment for every call.
+Fix any named field and rebuild. Open the board and wait for feedback. Keep the server private: the default may also serve local files on Tailscale. Use loopback and a fresh unused port for this session, keeping the same environment for every call.
 
 ```sh
 export LAVISH_AXI_HOST=127.0.0.1 LAVISH_AXI_PORT="$PORT" LAVISH_AXI_TELEMETRY=0
