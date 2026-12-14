@@ -25,8 +25,8 @@ def query():
             "sentences",
         ],
     )
-    p.add_argument("start", type=float)
-    p.add_argument("end", type=float)
+    p.add_argument("start", type=float, nargs="?", default=0.0)
+    p.add_argument("end", type=float, nargs="?", default=float("inf"))
     args = p.parse_args()
     r = args.folder / "measures"
     d = open_folder(args.folder)["facts"]["duration"]
