@@ -16,6 +16,12 @@ also run that check and its join: every reference cut then sits in shots.json,
 fades, dissolves and wipes stay, each boundary names its detector, and the cuts
 on the beat and motion per shot follow the joined list.
 
+The window look, asked for as the drill-down a reading ends on, must show
+every frame of a short window at the native rate and tell a cut from motion:
+in the second holding the three eye-checked cuts at 3:18.5 to 3:19.3, which
+the shot list may miss, those cuts are the window's three largest frame
+changes, and the window's beats and boundaries are the measured ones.
+
 The measure step also hands over the shot pack: shot sheets with a tile for
 every shot in shots.json, a summary.md whose shot count is the length of
 shots.json, and speech taken without asking. Agent 327's automatic captions
@@ -78,6 +84,35 @@ def shot_pack(root, result):
     return len(shots)
 
 
+def window_look(root):
+    eye = sorted(t for t in real if 198 < t < 200)
+    start, end = 198.4, 199.4
+    out = call("look", root, "window", str(start), str(end))
+    w = json.loads((root / out["window"]).read_text())
+    frames = w["frames"]
+    assert [x["frame"] for x in frames] == list(range(4762, 4786)), frames
+    assert all((root / s["file"]).is_file() for s in w["sheets"])
+    top = sorted(frames[1:], key=lambda x: -x["diff_prev"])[:3]
+    found = sorted(x["t"] for x in top)
+    assert len(eye) == 3 and all(abs(a - b) <= frame / 2 for a, b in zip(found, eye)), (
+        top,
+        eye,
+    )
+    audio = json.loads((root / "measures/audio.json").read_text())
+    assert w["beats"] == [t for t in audio["beats"] if start <= t < end]
+    shots = json.loads((root / "measures/shots.json").read_text())
+    assert w["cuts"] == [
+        s["start_time"]
+        for s in shots
+        if s["transition_in"] == "cut" and start <= s["start_time"] < end
+    ]
+    refused = subprocess.run(
+        ["uv", "run", scripts / "look.py", root, "window", "10", "13.5"],
+        capture_output=True,
+    )
+    assert refused.returncode != 0 and not (root / "sheets/10.0-13.5-window.json").exists()
+
+
 def boundaries(root):
     shots = call("query", root, "shots", "0", str(fixture["duration_s"]))["data"][
         "shots"
@@ -122,6 +157,7 @@ with tempfile.TemporaryDirectory() as temp:
     # Every boundary names its pass, and that pass's limits come with the result.
     assert all(s["pass"] in result["passes"] and s["detector"] == "reav" for s in shots)
     shot_pack(root, result)
+    window_look(root)
     tr = json.loads((root / "measures/transcript.json").read_text())
     assert tr["method"] == "captions" and tr["wording_kind"] == "uploader", tr
     assert tr["words"] and (root / "measures/sentences.json").is_file()
