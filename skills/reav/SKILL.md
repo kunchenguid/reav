@@ -9,7 +9,7 @@ For analysis and learning only. Respect rights and platform terms; use an author
 
 ## Pin the questions
 
-Restate the ask as one effect to explain, such as “how does the opening hold attention in the first 5 s” or “why does the edit feel fast”. A broad ask (“break this video down”, “what are its creative choices”) becomes **three to five questions, one per lens** the form leads with (see the table below). Write them down, numbered, before measuring; every look, claim and section of the answer belongs to one of them. If the person says “my video” or “this ad” without a file or link, ask which one.
+Restate the ask as one effect to explain, such as “how does the opening hold attention in the first 5 s” or “why does the edit feel fast”. A broad ask (“break this video down”, “what are its creative choices”) becomes **three to five questions, one per lens** the form leads with (see the table below). Write them down, numbered, once the form is named and before opening any picture; every look, claim and section of the answer belongs to one of them. If the person says “my video” or “this ad” without a file or link, ask which one.
 
 Every reading answers one question for any form: **how is the picture cut and paced?** Report the shot count, the average shot length and the pace of each section, each with its timecode span and its tag (**measured** from `summary.md` and `measures/shots.json`). Name the sections from the writing lens; count the boundaries inside each and give changes per minute.
 
