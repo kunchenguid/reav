@@ -100,7 +100,13 @@ Use the shipped kit, never write or restyle HTML, CSS or JavaScript per video. `
 uv run "$S/board.py" "$E"
 ```
 
-Fix any named field and rebuild. With no Node 22+ and npx, give the user `teardown.md` and the local `index.html` (interactive playback, no agent bridge). Otherwise open the board and wait for feedback. Keep the server private: the default may also serve local files on Tailscale. Use loopback and a fresh unused port for this session, keeping the same environment for every call.
+Fix any named field and rebuild. Check `node --version` and `npx --version`. If Node 22+ or npx is missing, on macOS or Linux (arm64 or x64) you can use a temporary runtime **only with permission**. Run this once in a fresh shell with a temporary directory outside the evidence folder. The helper verifies the official Node 24 archive against a pinned SHA-256 before unpacking it.
+
+```sh
+STUDIO_NODE=$(sh "$S/studio-node.sh") && export PATH="$STUDIO_NODE/bin:$PATH" npm_config_cache="$STUDIO_NODE/npm-cache"
+```
+
+If setup is declined or fails, give the user `teardown.md` and the local `index.html` (interactive playback, no agent bridge). Otherwise open the board and wait for feedback. Keep the server private: the default may also serve local files on Tailscale. Use loopback and a fresh unused port for this session, keeping the same environment for every call.
 
 ```sh
 export LAVISH_AXI_HOST=127.0.0.1 LAVISH_AXI_PORT="$PORT" LAVISH_AXI_TELEMETRY=0
@@ -124,6 +130,8 @@ npx -y lavish-axi poll "$E/index.html" --agent-reply "$REPLY"
 On explicit export request, warn that frames, notes and potentially the video travel with the page. `npx -y lavish-axi export "$E/index.html"` can omit large media; check the exported copy. Never run `lavish-axi share` unasked: it publishes externally.
 
 ## Cleanup
+
+If you used a temporary runtime, keep it through the last reply or export. Then run `npx -y lavish-axi stop --port "$PORT"` on this session’s private port, remove only the temporary directory the helper returned in `STUDIO_NODE` and close that shell.
 
 Only on request, preview `uv run "$S/clean.py" "$E"` then add `--confirm` to delete the managed media copy. This disables new close looks. It does not remove pictures, captions or other sensitive evidence.
 
