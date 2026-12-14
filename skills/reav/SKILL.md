@@ -9,11 +9,12 @@ For analysis and learning only. Respect rights and platform terms; use an author
 
 ## Get oriented
 
-Install with `npx skills add kunchenguid/reav`. Resolve `S` to the absolute `scripts` directory beside this file, `E` to the new evidence directory and `SOURCE` to the URL or local path. Use argument arrays, never evaluate source text as shell code. Scripts use Python 3.11+ through uv with inline dependencies. If uv is missing, run doctor with Python 3.11+. Install missing tools only with permission.
+Install with `npx skills add kunchenguid/reav`. Resolve `S` to the absolute `scripts` directory beside this file, `E` to the new evidence directory and `SOURCE` to the URL or local path. Use argument arrays, never evaluate source text as shell code. Scripts use Python 3.11+ through uv with inline dependencies. If uv is missing, run doctor with Python 3.11+. Install uv or media tools only with permission.
+
+Node 22+ and npx must already be on `PATH`. Run doctor first. If it fails, report its error and stop. Never download or install Node or npx.
 
 ```sh
-uv run "$S/doctor.py"
-uv run "$S/fetch.py" "$E" -- "$SOURCE"
+uv run "$S/doctor.py" && uv run "$S/fetch.py" "$E" -- "$SOURCE"
 ```
 
 On refusal stop: fetch already retried once. Offer a local file. Only if explicitly requested, pass `--cookies` with the path to the user's own exported cookie file before `--`; never inspect it or read browser credentials. `--language fr` requests a caption track; default is English and original JSON3 tracks when available. No word timings is not evidence of no speech.
@@ -100,13 +101,7 @@ Use the shipped kit, never write or restyle HTML, CSS or JavaScript per video. `
 uv run "$S/board.py" "$E"
 ```
 
-Fix any named field and rebuild. Check `node --version` and `npx --version`. If Node 22+ or npx is missing, on macOS or Linux (arm64 or x64) you can use a temporary runtime **only with permission**. Run this once in a fresh shell with a temporary directory outside the evidence folder. The helper verifies the official Node 24 archive against a pinned SHA-256 before unpacking it.
-
-```sh
-STUDIO_NODE=$(sh "$S/studio-node.sh") && export PATH="$STUDIO_NODE/bin:$PATH" npm_config_cache="$STUDIO_NODE/npm-cache"
-```
-
-If setup is declined or fails, give the user `teardown.md` and the local `index.html` (interactive playback, no agent bridge). Otherwise open the board and wait for feedback. Keep the server private: the default may also serve local files on Tailscale. Use loopback and a fresh unused port for this session, keeping the same environment for every call.
+Fix any named field and rebuild. Open the board and wait for feedback. Keep the server private: the default may also serve local files on Tailscale. Use loopback and a fresh unused port for this session, keeping the same environment for every call.
 
 ```sh
 export LAVISH_AXI_HOST=127.0.0.1 LAVISH_AXI_PORT="$PORT" LAVISH_AXI_TELEMETRY=0
@@ -130,8 +125,6 @@ npx -y lavish-axi poll "$E/index.html" --agent-reply "$REPLY"
 On explicit export request, warn that frames, notes and potentially the video travel with the page. `npx -y lavish-axi export "$E/index.html"` can omit large media; check the exported copy. Never run `lavish-axi share` unasked: it publishes externally.
 
 ## Cleanup
-
-If you used a temporary runtime, keep it through the last reply or export. Then run `npx -y lavish-axi stop --port "$PORT"` on this session’s private port, remove only the temporary directory the helper returned in `STUDIO_NODE` and close that shell.
 
 Only on request, preview `uv run "$S/clean.py" "$E"` then add `--confirm` to delete the managed media copy. This disables new close looks. It does not remove pictures, captions or other sensitive evidence.
 
