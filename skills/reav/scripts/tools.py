@@ -32,6 +32,9 @@ ROLES = {
 # Runners that serve downloaded models; what they can make depends on the model.
 RUNNERS = ["ollama", "comfy"]
 VERSIONED = {"blender": "--version", "ffmpeg": "-version"}
+# ffmpeg sets type only with drawtext, which a build without libfreetype lacks
+# (Homebrew's plain ffmpeg is one); the other roles use filters every build has.
+NEEDS_FILTER = {("type", "ffmpeg"): "drawtext"}
 KEYS = [
     "OPENAI_API_KEY",
     "GEMINI_API_KEY",
@@ -78,6 +81,28 @@ def version(path, flag):
     return lines[0][:120] if lines else None
 
 
+def has_filter(path, name):
+    try:
+        out = subprocess.run(
+            [path, "-hide_banner", "-filters"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return any(line.split()[1:2] == [name] for line in out.splitlines())
+
+
+def free_disk(folder):
+    # The working folder may not exist yet; its nearest existing parent shares its disk.
+    folder = folder.resolve()
+    while not folder.exists():
+        folder = folder.parent
+    return round(shutil.disk_usage(folder).free / 2**30, 1)
+
+
 def memory_gb():
     try:
         return round(
@@ -104,6 +129,11 @@ def report():
         if path and name in VERSIONED:
             row["version"] = version(path, VERSIONED[name])
         programs[name] = row if path else None
+    filters = {
+        f: has_filter(programs[n]["path"], f)
+        for (_, n), f in NEEDS_FILTER.items()
+        if programs[n]
+    }
     keys = {k: bool(os.environ.get(k)) for k in KEYS}
     other = sorted(
         k
@@ -115,11 +145,17 @@ def report():
             "system": platform.system(),
             "machine": platform.machine(),
             "memory_gb": memory_gb(),
-            "disk_free_gb": round(shutil.disk_usage(a.folder).free / 2**30, 1),
+            "disk_free_gb": free_disk(a.folder),
             "programs": programs,
             "roles": {
-                role: [n for n in group if programs[n]] for role, group in ROLES.items()
+                role: [
+                    n
+                    for n in group
+                    if programs[n] and filters.get(NEEDS_FILTER.get((role, n)), True)
+                ]
+                for role, group in ROLES.items()
             },
+            "ffmpeg_filters": filters,
             "runners": [n for n in RUNNERS if programs[n]],
             "keys": keys,
             "other_keys": other,
