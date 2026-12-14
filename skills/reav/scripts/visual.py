@@ -1,63 +1,16 @@
 import itertools
-import re
 
 import numpy as np
 from PIL import Image
 
 from core import ff, register, run, save_measure
+from cuts import detect, write
 
 
 def scenes(root, f):
-    raw = run(
-        ff(
-            root.parent / f["media"],
-            "-map",
-            f"0:{f['video_index']}",
-            "-vf",
-            "settb=AVTB,scale=320:-2,select='gte(scene,0)',metadata=print:key=lavfi.scene_score:file=-",
-            "-f",
-            "null",
-            "-",
-        )
-    )
-    scores = [
-        [int(t) / 1_000_000, float(s)]
-        for t, s in re.findall(
-            rb"pts:\s*(-?\d+)\s+pts_time:\S+\s+lavfi.scene_score=(\S+)", raw
-        )
-    ]
-    if not scores:
-        raise ValueError("No ffmpeg scene scores")
+    scores, rows = detect(root.parent / f["media"], f)
     save_measure(root / "scores.json", scores)
-    # On a tie prefer the higher plateau: rapid motion produces many weak peaks.
-    levels = [i / 100 for i in range(20, 61)]
-    groups = {}
-    for level in levels:
-        cuts = tuple(t for t, s in scores if s >= level and 0 < t < f["duration"])
-        groups.setdefault(cuts, []).append(level)
-    cuts, stable = max(
-        ((k, v) for k, v in groups.items() if k and len(v) >= 2),
-        default=((), groups.get((), [])),
-        key=lambda pair: (len(pair[1]), pair[1][-1]),
-    )
-    chosen = set(cuts)
-    points = [0, *cuts, f["duration"]]
-    shots = [
-        {
-            "start_time": a,
-            "end_time": b,
-            "flag": "continuous take or seamless transitions" if b - a > 60 else None,
-        }
-        for a, b in itertools.pairwise(points)
-    ]
-    save_measure(root / "shots.json", shots)
-    return {
-        "candidates": [t for t, s in scores if s >= 0.2 and t not in chosen],
-        "frames": len(scores),
-        "thresholds": stable,
-        "cuts": cuts,
-        "long_shots": [s for s in shots if s["flag"]],
-    }
+    return write(root, f, scores, rows, ["reav"])
 
 
 def repeats(images, duration):

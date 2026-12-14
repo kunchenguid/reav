@@ -63,7 +63,8 @@ with tempfile.TemporaryDirectory() as temp:
     x, y, w, h = credit["box"]
     assert x < 640 < x + w and y < 255 < y + h
     assert int(credit["ink"][1:3], 16) < int(credit["surround"][1:3], 16)
-    check(dialogue, args.sintel_dialogue, ["motion", "speech", "transnet"])
+    # TransNetV2 first: its cuts join the shot list that motion reads.
+    check(dialogue, args.sintel_dialogue, ["transnet", "speech", "motion"])
     words = rows(dialogue, "speech", 19, 20.3)
     assert any(
         r["text"].lower() == "thank" and 19 <= r["start"] < r["end"] <= 20.3
@@ -76,11 +77,13 @@ with tempfile.TemporaryDirectory() as temp:
     ]
     assert rows(dialogue, "motion", 29, 31)[0]["motion"] == "static"
     cuts = rows(dialogue, "transnet", 0, 40)
-    assert any(
-        r["status"] == "transnet_only" and abs(r["transnet"] * 24 - 292) <= 2
-        for r in cuts
-    )
-    assert any(r["status"] == "both" and abs(r["scene"] * 24 - 674) <= 2 for r in cuts)
+    assert any(r["status"] == "both" and abs(r["reav"] * 24 - 674) <= 2 for r in cuts)
+    # Both visually checked edits are in the joined shot list, each naming its detector.
+    for frame in (292, 674):
+        assert any(
+            abs(s["start_time"] * 24 - frame) <= 2 and "TransNetV2" in s["detector"]
+            for s in shots
+        ), shots
     claim = {
         "id": "C1",
         "kind": "measured",

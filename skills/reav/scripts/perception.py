@@ -192,6 +192,15 @@ def motion(media, facts, out):
 
     shots = load(out / "shots.json")
     steps = [[] for _ in shots]
+    # Pairs inside a fade, dissolve or wipe compare two pictures, not one camera.
+    blend = [
+        (
+            s["start_time"] - s["transition_s"] / 2,
+            s["start_time"] + s["transition_s"] / 2,
+        )
+        for s in shots
+        if s["transition_s"]
+    ]
     stride = max(1, round(facts["fps"] / 6))
     w, h = facts["width"], facts["height"]
     size = tuple(max(1, round(s * 400 / max(w, h))) for s in (w, h))
@@ -202,6 +211,9 @@ def motion(media, facts, out):
             i += 1
             prev = None
         gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+        if any(a <= t <= b for a, b in blend):
+            prev = None
+            continue
         if prev is not None:
             steps[i].append(transform(prev, gray))
         prev = gray
@@ -218,9 +230,10 @@ def motion(media, facts, out):
     ]
     return {
         "kind": "inferred",
+        "detectors": load(out / "edits.json")["detectors"],
         "stride_frames": stride,
         "rows": rows,
-        "limits": "Dominant apparent motion only. Subjects, parallax, animation, reframing and missed cuts can mimic camera moves.",
+        "limits": "Dominant apparent motion only, skipping frames inside fades, dissolves and wipes. Subjects, parallax, animation, reframing and missed cuts can mimic camera moves.",
     }
 
 
@@ -259,7 +272,12 @@ def transnet(media, facts, out):
         for i in range(1, len(times))
         if probs[i - 1] > 0.5 and probs[i] <= 0.5 and times[i] < facts["duration"]
     ]
-    cuts = set(load(out / "edits.json")["cuts"])
+    # Compare with the frame-based passes only, even after an earlier join.
+    cuts = {
+        r["time"]
+        for r in load(out / "edits.json")["boundaries"]
+        if r["pass"] != "TransNetV2"
+    }
     scene = [i for i, t in enumerate(times) if t in cuts]
     rows = []
     i = j = 0
@@ -269,10 +287,10 @@ def transnet(media, facts, out):
         match = abs(a - b) <= 2
         row = {
             "start": times[min(a, b)],
-            "status": "both" if match else "scene_only" if a < b else "transnet_only",
+            "status": "both" if match else "reav_only" if a < b else "transnet_only",
         }
         if match or a < b:
-            row["scene"] = times[a]
+            row["reav"] = times[a]
             i += 1
         if match or b < a:
             row["transnet"] = times[b]
@@ -284,9 +302,9 @@ def transnet(media, facts, out):
         "rows": rows,
         "counts": {
             key: sum(r["status"] == key for r in rows)
-            for key in ("both", "scene_only", "transnet_only")
+            for key in ("both", "reav_only", "transnet_only")
         },
-        "limits": "One-to-one matches within two decoded frames; check disagreements visually. Original shots unchanged.",
+        "limits": "One-to-one matches within two decoded frames against the frame-based boundaries, soft transitions included; check disagreements visually. TransNetV2 cuts join shots.json.",
     }
 
 

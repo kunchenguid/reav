@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = []
+# dependencies = ["numpy>=2"]
 # ///
 """Keep consent ahead of dependency resolution: some wheels include weights."""
 
@@ -9,7 +9,9 @@ import os
 import subprocess
 from pathlib import Path
 
-from core import emit, load, main, open_folder, parser, save_measure
+from core import current, emit, load, main, open_folder, parser, save_measure
+from cuts import join, write
+from sound import cut_alignment
 
 PACKAGES = {
     "speech": "faster-whisper==1.2.1",
@@ -28,7 +30,12 @@ def extra():
     facts = open_folder(a.folder)["facts"]
     out = root / "measures"
     path = out / (view + ".json")
+    if view in ("motion", "transnet"):
+        current(root)
     cached = path.exists()
+    if cached and view == "motion":
+        # Motion is per shot; a later TransNetV2 join changes the shots.
+        cached = load(path).get("detectors") == load(out / "edits.json")["detectors"]
     if cached:
         result = load(path)
     else:
@@ -78,15 +85,43 @@ def extra():
             )
         result = json.loads(proc.stdout)
         save_measure(path, result)
+    if view == "transnet":
+        merge(out, facts, [r["transnet"] for r in result["rows"] if "transnet" in r])
     emit(
         {
             **{k: v for k, v in result.items() if k != "rows"},
             "count": len(result["rows"]),
+            **({"shots": len(load(out / "shots.json"))} if view == "transnet" else {}),
             "cached": cached,
             "path": f"measures/{path.name}",
             "first": result["rows"][:3],
         }
     )
+
+
+def merge(out, facts, cuts):
+    """Join TransNetV2 cuts into the shot list and the measures that read it."""
+    edits = load(out / "edits.json")
+    if "TransNetV2" in edits["detectors"]:
+        return
+    scores = load(out / "scores.json")
+    rows = join(
+        edits["boundaries"],
+        cuts,
+        [t for t, _ in scores],
+        facts["fps"],
+        facts["duration"],
+    )
+    joined = write(out, facts, scores, rows, ["reav", "TransNetV2"])
+    sound = load(out / "audio.json")
+    if sound.get("cut_alignment"):
+        sound["cut_alignment"] = cut_alignment(
+            sound["beats"],
+            [r["time"] for r in joined["boundaries"] if r["kind"] == "cut"],
+            facts["duration"],
+        )
+        save_measure(out / "audio.json", sound)
+    save_measure(out / "edits.json", joined)
 
 
 main(extra)

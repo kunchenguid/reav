@@ -29,13 +29,14 @@ def look():
         p.error("Split strips into ranges of at most 30 seconds")
     if a.mode == "sheet" and (end - a.start) / a.step > 2400:
         p.error("Split sheets into ranges of at most 2400 samples")
-    shots = None
+    shots = rows = None
     if a.mode == "shots":
-        shots = [
-            max(a.start, s["start_time"])
+        rows = [
+            s
             for s in load(a.folder / "measures/shots.json")
             if s["end_time"] > a.start and s["start_time"] < end
         ]
+        shots = [max(a.start, s["start_time"]) for s in rows]
         if len(shots) > 240:
             p.error("Split shot sheets into ranges of at most 240 shots")
     r = extract(
@@ -49,6 +50,11 @@ def look():
         shots=shots,
     )
     r.pop("times", None)
+    if rows:
+        # Tiles follow this order, one per shot.
+        r["shots"] = [
+            [s.get("shot"), s["start_time"], s.get("transition_in")] for s in rows
+        ]
     emit(r)
 
 

@@ -41,7 +41,7 @@ Name the form and the unit that explains the piece. Read the matching guide now.
 | [Music video](references/forms/music.md) | phrase and motif |
 | [Motion graphics and animation](references/forms/motion.md) | pose or state change |
 
-A flagged long shot can contain hidden transitions. Compare palette changes and matching stretches before calling it a single take. Let looking overrule a detector.
+Each measured boundary names its kind (cut, dissolve, fade, wipe or move) and the pass that found it. A flagged long shot, over 60 s with no boundary, can still contain hidden transitions. Compare palette changes and matching stretches before calling it a single take. Let looking overrule a detector.
 
 ## Optional local checks
 
@@ -83,7 +83,7 @@ uv run "$S/look.py" "$E" frame 56.25
 uv run "$S/look.py" "$E" frame 56.25 --crop 20 30 240 180
 ```
 
-Open the returned pictures. `shots` shows one frame per intersecting measured shot (up to 240 per request); `sheet` takes up to 2,400 samples. Strips show every decoded frame (maximum 30 s per call); frame takes the first frame at or after the time. Crop is x, y, width, height in rotated native pixels before aspect correction from top left. Query also accepts scores, colour, repeats, audio, captions and chapters. Each reply fits 32 KiB; narrow the range on overflow. Reuse this evidence for follow-ups; don't fetch or measure again.
+Open the returned pictures. `shots` shows one frame per intersecting measured shot (up to 240 per request) and lists each one's number, start and transition in; `sheet` takes up to 2,400 samples. Strips show every decoded frame (maximum 30 s per call); frame takes the first frame at or after the time. Crop is x, y, width, height in rotated native pixels before aspect correction from top left. Query also accepts scores, colour, repeats, audio, captions and chapters. Each reply fits 32 KiB; narrow the range on overflow. Reuse this evidence for follow-ups; don't fetch or measure again.
 
 ## Audit, then deliver
 
