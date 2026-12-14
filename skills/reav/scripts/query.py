@@ -29,10 +29,13 @@ def query():
     p.add_argument("end", type=float)
     args = p.parse_args()
     r = args.folder / "measures"
+    d = open_folder(args.folder)["facts"]["duration"]
     a = args.start
-    b = args.end
+    # An end past the last frame is the common way to ask for "to the end";
+    # the reply's range says where it was cut.
+    b = min(args.end, d)
     v = args.view
-    interval(a, b, open_folder(args.folder)["facts"]["duration"])
+    interval(a, b, d)
     if v in ("shots", "motion", "transnet"):
         current(args.folder)
 
@@ -56,6 +59,8 @@ def query():
                 if overlaps(i, i + 1)
             ],
             "whole_video": {k: t for k, t in s.items() if not isinstance(t, list)},
+            "seconds_are": "[second, dB RMS of the mono mix over that second, spectral centroid Hz]; "
+            "up to 3 dB below a per-channel meter, so quote changes rather than absolute levels",
         }
     elif v in ("colour", "repeats"):
         s = read("visual")

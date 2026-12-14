@@ -22,7 +22,8 @@ def look():
     frame = a.mode == "frame"
     if frame != (a.end is None) or (a.crop and not frame):
         p.error("Supply end for sheet, shots, strip or window only; crop for frame only")
-    end = d if frame else a.end
+    # An end past the last frame means "to the end"; the reply names the range used.
+    end = d if frame else min(a.end, d)
     interval(a.start, end, d)
     if not 0 < a.step < math.inf:
         p.error("Expected a positive step")

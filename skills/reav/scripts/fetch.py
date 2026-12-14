@@ -129,7 +129,9 @@ def sidecars(src):
 def fetch():
     p = parser()
     p.add_argument("source")
-    p.add_argument("--language", default="en,en-orig,.*-orig")
+    # A named uploader track has its own code, such as en-nP7-2PuUl7o; en-en-...
+    # is the platform's machine translation of it and adds nothing.
+    p.add_argument("--language", default="en,en-orig,.*-orig,en-(?!en-).+")
     p.add_argument("--cookies", type=Path)
     a = p.parse_args()
     out = a.folder.absolute()

@@ -128,14 +128,14 @@ def write_summary(root, m):
         f"- Pacing, shot changes per {step} s across the video: `{spark(bins)}` (max {max(bins)})"
     )
     if len(bins) >= 4:
-        third = math.ceil(len(bins) / 3)
-        parts = [bins[i : i + third] for i in range(0, len(bins), third)]
+        # Equal thirds of the running time, not whole pacing bins: a reader
+        # quoting "the first third" means a third of the video.
+        edges = [d * i / 3 for i in range(4)]
         L.append(
             "- Pace by thirds (changes per minute): "
             + ", ".join(
-                f"{tc(i * third * step)}-{tc(min(d, (i + 1) * third * step))} "
-                f"{sum(p) / (min(d, (i + 1) * third * step) - i * third * step) * 60:.1f}"
-                for i, p in enumerate(parts)
+                f"{tc(a)}-{tc(b)} {sum(1 for t in bounds if a <= t < b) / (b - a) * 60:.1f}"
+                for a, b in zip(edges, edges[1:])
             )
         )
     if change:
@@ -329,6 +329,8 @@ def write_summary(root, m):
         L.append(
             "- Limits: tempo and beats come from reav's own onset estimator, not a beat tracker; "
             "soft transitions are left out of cut alignment because their time is a blend's middle; "
+            "the level line is RMS of the mono mix in 1 s blocks, which reads up to 3 dB below a per-channel meter, "
+            "so quote level changes rather than absolute dB; "
             "sound character (instruments, voices, effects) is not measured."
         )
 
