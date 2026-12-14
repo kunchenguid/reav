@@ -14,7 +14,10 @@ import statistics
 
 from core import current, load, open_folder
 
-SCOPE = "A pass covers only these declared claims, never overall likeness to the reference or the quality of the video."
+SCOPE = (
+    "A pass covers only these declared rules and claims, never overall likeness to "
+    "the reference, its story, look or sound design, or the quality of the video."
+)
 CLAIMS = {
     "cut_times": True,
     "shot_count": True,
@@ -46,6 +49,16 @@ KEYS = {
     "beat_sheet",
     "script",
     "sound_plan",
+    "rules",
+    "reference_spans",
+}
+# What each kind of choice rule needs besides choice and kind; look is read by eye.
+RULES = {
+    "ratio": {"of": "span", "to": "span", "at_least": "number"},
+    "count": {"in": "span", "at_least": "whole?", "at_most": "whole?"},
+    "sync": {"in": "span", "frames": "number", "at_least": "whole"},
+    "silence": {"in": "span", "at_least_s": "number"},
+    "look": {"look": "text"},
 }
 # Card text is read at about three words a second at most.
 READING_WPS = 3
@@ -260,7 +273,11 @@ def load_recipe(path):
         or not all(isinstance(x, str) for x in r["sound_plan"])
     ):
         raise ValueError("sound_plan: expected a list of text lines")
+    rules, ref_spans = parse_rules(r, sheet)
     r.update(
+        _rules=rules,
+        _reference_spans=ref_spans,
+        _plan_spans={row["beat"]: (a, z) for a, z, row in sheet},
         _fps=fps,
         _dur=dur,
         _starts=starts,
@@ -273,6 +290,188 @@ def load_recipe(path):
         _sha256=hashlib.sha256(raw).hexdigest(),
     )
     return r
+
+
+def parse_rules(r, sheet):
+    """Check rules and reference_spans; return them, with each span pair as floats."""
+    rules = r.get("rules", [])
+    if not isinstance(rules, list):
+        raise ValueError("rules: expected a list")
+    beats = [row["beat"] for _, _, row in sheet]
+    used = set()
+    for i, rule in enumerate(rules):
+        label = f"rules[{i}]"
+        if not isinstance(rule, dict):
+            raise ValueError(f"{label}: expected an object")
+        if not isinstance(rule.get("choice"), str) or not rule["choice"].strip():
+            raise ValueError(f"{label}.choice: expected the ID of a carry row")
+        need = RULES.get(rule.get("kind"))
+        if need is None:
+            raise ValueError(f"{label}.kind: expected {', '.join(RULES)}")
+        extra = sorted(set(rule) - {"choice", "kind", *need})
+        if extra:
+            raise ValueError(
+                f"{label}: unknown field {extra[0]} for kind {rule['kind']}"
+            )
+        for key, shape in need.items():
+            value = rule.get(key)
+            if shape.endswith("?") and value is None:
+                continue
+            field = f"{label}.{key}"
+            if shape == "span":
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError(f"{field}: expected a beat name")
+                if beats.count(value) != 1:
+                    raise ValueError(
+                        f"{field}: expected the name of one beat_sheet beat, "
+                        f"since the new video's spans are its beats; found {beats.count(value)}"
+                    )
+                used.add(value)
+            elif shape == "text":
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError(
+                        f"{field}: expected what to open and what must be seen"
+                    )
+            elif shape == "number":
+                try:
+                    positive(rule, key)
+                except ValueError as e:
+                    raise ValueError(f"{label}.{e}") from None
+            elif type(value) is not int or value < (shape == "whole"):
+                raise ValueError(
+                    f"{field}: expected a whole number of {1 if shape == 'whole' else 0} or more"
+                )
+        if rule["kind"] == "count":
+            lo, hi = rule.get("at_least"), rule.get("at_most")
+            if lo is None and hi is None:
+                raise ValueError(f"{label}: expected at_least, at_most or both")
+            if lo is not None and hi is not None and lo > hi:
+                raise ValueError(f"{label}: at_least is above at_most")
+        if rule["kind"] == "ratio" and rule["of"] == rule["to"]:
+            raise ValueError(f"{label}: of and to name the same span")
+    given = r.get("reference_spans", {})
+    if not isinstance(given, dict):
+        raise ValueError("reference_spans: expected {span name: [start, end]}")
+    spans_ = {}
+    for name, value in given.items():
+        field = f"reference_spans.{name}"
+        if not isinstance(value, list) or len(value) != 2:
+            raise ValueError(f"{field}: expected [start, end] on the reference's clock")
+        a, z = (parse_time(v, field) for v in value)
+        if not a < z:
+            raise ValueError(f"{field}: expected start < end")
+        spans_[name] = (a, z)
+    missing = sorted(used - set(spans_))
+    if missing:
+        raise ValueError(
+            f"reference_spans: no span {missing[0]}; give every span a rule names "
+            "its time in the reference, so the rule can be checked there first"
+        )
+    return rules, spans_
+
+
+def frame(t, fps):
+    """The frame a time falls on, rounding half a frame up."""
+    return math.floor(t * fps + 0.5)
+
+
+def choice_rules(rules, spans, got):
+    """Pass or fail per choice rule on a measured profile, its spans named by spans.
+
+    spans maps each span name to (start, end) seconds on got's clock. Times are
+    read at got's frames, so a cut planned on a beat's edge stays on it however
+    the encoder or detector rounds. Spans are half-open: a change on a span's
+    start belongs to it and one on its end to the next span, so spans that tile
+    a video count every change once. A count with no at_least is a hold, read
+    strictly inside its span: the change on its start is the cut that brings
+    the hold in, not a change within it. Each row's value is the number its
+    verdict reads; look rows have pass and value None: to look at.
+    """
+    fps = got["fps"]
+    cuts = [frame(c, fps) for c in got["cuts"]]
+    hard = [frame(c, fps) for c in got["hard_cut_times"]]
+    onsets = sorted(got["onsets"])
+
+    def edges(name):
+        a, z = spans[name]
+        return frame(a, fps), frame(z, fps), z - a
+
+    def changes(name, hold=False):
+        a, z, _ = edges(name)
+        return sum((a < c if hold else a <= c) and c < z for c in cuts)
+
+    rows = []
+    for rule in rules:
+        k = rule["kind"]
+        ok = value = None
+        if k == "ratio":
+            n, m = changes(rule["of"]), changes(rule["to"])
+            d, e = (
+                spans[rule["of"]][1] - spans[rule["of"]][0],
+                spans[rule["to"]][1] - spans[rule["to"]][0],
+            )
+            want = rule["at_least"]
+            # Cross-multiplied, with a relative margin far above float error, so
+            # a ratio exactly on the threshold passes at any scale.
+            ok = n > 0 and n * e >= want * m * d * (1 - 1e-9)
+            value = None if m == 0 else round(n * e / (m * d), 4)
+            got_ratio = f"none in {rule['to']}" if m == 0 else f"{value:.2f}x"
+            detail = (
+                f"{n / d * 60:.1f} changes a minute in {rule['of']} against "
+                f"{m / e * 60:.1f} in {rule['to']}: {got_ratio}, wanted at least {want:g}x"
+            )
+        elif k == "count":
+            lo, hi = rule.get("at_least"), rule.get("at_most")
+            hold = lo is None
+            n = value = changes(rule["in"], hold)
+            ok = (lo is None or n >= lo) and (hi is None or n <= hi)
+            want = (
+                f"at least {lo}"
+                if hi is None
+                else f"at most {hi}"
+                if lo is None
+                else f"{lo} to {hi}"
+            )
+            detail = f"{n} change{'' if n == 1 else 's'} {'strictly inside' if hold else 'in'} {rule['in']}, wanted {want}"
+        elif k == "sync":
+            a, z, _ = edges(rule["in"])
+            inside = [c for c in hard if a <= c < z]
+            tol = rule["frames"]
+            hits = 0
+            for c in inside:
+                j = bisect.bisect_left(onsets, c / fps)
+                near = [
+                    abs(onsets[i] * fps - c) for i in (j - 1, j) if 0 <= i < len(onsets)
+                ]
+                hits += bool(near) and min(near) <= tol + 1e-6
+            ok, value = hits >= rule["at_least"], hits
+            detail = (
+                f"{hits} of {len(inside)} hard cuts in {rule['in']} within {tol:g} frames "
+                f"of an audio onset, wanted at least {rule['at_least']}"
+            )
+        elif k == "silence":
+            a, z = spans[rule["in"]]
+            best = max(
+                (min(e, z) - max(s, a) for s, e in got["silence_spans"]), default=0
+            )
+            best = value = round(max(best, 0), 3)
+            ok = best >= rule["at_least_s"]
+            detail = (
+                f"{best:.2f} s of unbroken true silence in {rule['in']}, "
+                f"wanted at least {rule['at_least_s']:g} s"
+            )
+        else:
+            detail = "to look at: " + rule["look"]
+        rows.append(
+            {
+                "choice": rule["choice"],
+                "kind": k,
+                "pass": ok,
+                "value": value,
+                "detail": detail,
+            }
+        )
+    return rows
 
 
 def pair(planned, found, tol):
@@ -317,6 +516,9 @@ def profile(root):
         "aspect": f["aspect"],
         "shots": len(shots),
         "cuts": [round(c, 4) for c in cuts],
+        "hard_cut_times": [round(c, 4) for c in hard],
+        "onsets": [],
+        "silence_spans": [],
         "hard_cuts": len(hard),
         "asl_s": round(statistics.mean(lengths), 3),
         "median_shot_s": round(statistics.median(lengths), 3),
@@ -345,6 +547,8 @@ def profile(root):
             tempo_bpm=sound.get("tempo"),
             silences=len(sound.get("silence") or []),
             onsets_per_s=round(len(sound.get("onsets") or []) / d, 2),
+            onsets=sound.get("onsets") or [],
+            silence_spans=[list(x) for x in sound.get("silence") or []],
         )
         ca = sound.get("cut_alignment")
         if ca and ca["total"]:

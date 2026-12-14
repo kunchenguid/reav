@@ -60,4 +60,8 @@ Run `uv run scripts/tests/join.py` to check the TransNetV2 join and shot builder
 
 Run `uv run scripts/tests/studio.py E` on a measured Coffee Run folder to check the generator against real evidence in a temporary copy without the video.
 
+Run `uv run scripts/tests/recipe_check.py SOURCE` with the Agent 327 link to check the recipe end to end: animatic, choice rules on the film and the animatic, a cut added inside a hold failing only that rule, and the studio and teardown results.
+
+Run `uv run scripts/tests/choice_rules.py` to check the choice rules' edge rule on Agent 327's cuts and on generated plans with a fixed seed; it needs no media. Add `--cases 20000` for a wider search.
+
 Run `uv run scripts/tests/tools.py` to check the tools report with stand-in programs; it needs no media, Blender, model or network.

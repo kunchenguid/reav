@@ -312,7 +312,57 @@ def recipe(b, choices):
         require(row["role"] in roles, label + ".role", "expected a toolbox role")
 
 
-def checks(root):
+ROW_KINDS = ["ratio", "count", "sync", "silence", "look"]
+SOURCES = [("reference", "Reference"), ("animatic", "Animatic"), ("made", "Made video")]
+
+
+def rule_rows(rows, field, carried):
+    for j, x in enumerate(array(rows, field)):
+        label = f"{field}[{j}]"
+        fields(x, label, "choice detail")
+        require(x.get("kind") in ROW_KINDS, label + ".kind", "expected a rule kind")
+        require(
+            x["pass"] is None
+            if x["kind"] == "look"
+            else isinstance(x.get("pass"), bool),
+            label + ".pass",
+            "expected true or false, or null for a look",
+        )
+        require(
+            carried is None or x["choice"] in carried,
+            label + ".choice",
+            "expected the ID of a recipe.carry row",
+        )
+    return rows
+
+
+def results(runs, carried):
+    """Each carry row's rule rows on the reference, the animatic and the made video.
+
+    Each source takes the newest run of the current recipe.json; the reference's
+    rows come from the newest such run, since every run checks the reference first.
+    """
+    out = {k: {"reference": None, "animatic": None, "made": None} for k in carried}
+    newest = {}
+    for run in runs:
+        if run["current"]:
+            newest.setdefault(run["measured"].get("role", "animatic"), run)
+            newest.setdefault("reference", run)
+    for source, run in newest.items():
+        rows = run.get(source if source == "reference" else "choices") or []
+        for k in carried:
+            mine = [x for x in rows if x["choice"] == k]
+            if mine:
+                out[k][source] = {
+                    "rows": mine,
+                    "folder": None
+                    if source == "reference"
+                    else run["measured"]["folder"],
+                }
+    return out
+
+
+def checks(root, carried=None):
     """Recipe check runs kept by verify.py, each marked against the current recipe.json."""
     kept = root / "verify.json"
     if not kept.is_file():
@@ -327,6 +377,14 @@ def checks(root):
         require(
             isinstance(run.get("pass"), bool), label + ".pass", "expected true or false"
         )
+        require(
+            run["measured"].get("role", "animatic") in ["animatic", "made"],
+            label + ".measured.role",
+            "expected animatic or made",
+        )
+        current = run["recipe_sha256"] == sha
+        for key in ["reference", "choices"]:
+            rule_rows(run.get(key, []), f"{label}.{key}", carried if current else None)
         for j, c in enumerate(array(run.get("claims"), label + ".claims", 1)):
             fields(c, f"{label}.claims[{j}]", "claim detail")
             require(
@@ -334,7 +392,7 @@ def checks(root):
                 f"{label}.claims[{j}].pass",
                 "expected true or false",
             )
-        run["current"] = run["recipe_sha256"] == sha
+        run["current"] = current
     return sorted(runs, key=lambda run: not run["current"])
 
 
@@ -455,7 +513,9 @@ def snapshot(root):
         "expected one ordered time per sample",
     )
     b = content(root, f["duration"], s)
-    b["verify"] = checks(root)
+    carried = [row["choice"] for row in b["recipe"]["carry"]]
+    b["verify"] = checks(root, carried)
+    b["results"] = results(b["verify"], carried)
     b["planId"] = hashlib.sha256(
         json.dumps(b.get("mine"), sort_keys=True).encode()
     ).hexdigest()[:16]
@@ -509,6 +569,21 @@ def md(value):
     return re.sub(
         r"([\\`*_\[\]#|~])", r"\\\1", html.escape(" ".join(value.split()), quote=False)
     )
+
+
+def verdict(x):
+    return "LOOK" if x["pass"] is None else "PASS" if x["pass"] else "FAIL"
+
+
+def outcome(got):
+    """One carry row's rules on one source, for teardown.md."""
+    if got is None:
+        return "not checked yet"
+    words = {"LOOK": "to look at", "PASS": "pass", "FAIL": "fail"}
+    return "; ".join(
+        f"{words[verdict(x)]}, {md(x['detail'].removeprefix('to look at: '))}"
+        for x in got["rows"]
+    ) + (f" ({md(got['folder'])})" if got["folder"] else "")
 
 
 def markdown(d):
@@ -600,6 +675,10 @@ def markdown(d):
                 "- Make: " + md(row["make"]),
                 "- Check: " + md(row["check"]),
                 "- Free: " + md(row["free"]),
+                *(
+                    f"- {name}: " + outcome(d["results"][row["choice"]][source])
+                    for source, name in SOURCES
+                ),
                 "",
             ]
         )
@@ -641,6 +720,16 @@ def markdown(d):
                     "",
                 ]
             )
+            if run.get("choices"):
+                out.extend(["Choice rules, on the reference first:", ""])
+                out.extend(
+                    f"- LOOK {md(x['choice'])}: {md(x['detail'].removeprefix('to look at: '))}"
+                    if x["pass"] is None
+                    else f"- {verdict(x)} {md(x['choice'])} {x['kind']}: reference "
+                    f"{md(y['detail'])}; here {md(x['detail'])}"
+                    for x, y in zip(run["choices"], run["reference"])
+                )
+                out.extend(["", "The edit against its own plan:", ""])
             out.extend(
                 f"- {'PASS' if c['pass'] else 'FAIL'} {md(c['claim'])}: {md(c['detail'])}"
                 for c in run["claims"]
