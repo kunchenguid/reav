@@ -22,7 +22,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from core import Arguments, emit, main
-from recipe import load_recipe, tc
+from recipe import MIN_GREY_STEP, load_recipe, luma, tc
 
 PALETTE = [
     (230, 57, 70),
@@ -39,8 +39,29 @@ PALETTE = [
 RATE = 48000
 
 
-def luma(rgb):
-    return 0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2]
+def fills(shots):
+    """Each shot's flat colour: its own, or a palette colour the detector can tell from both neighbours.
+
+    The detector reads grey, so two palette colours of equal brightness, such as
+    a purple after a mid grey, would hide a planned cut.
+    """
+    out = []
+    for i, shot in enumerate(shots):
+        own = shot.get("_color")
+        if own is not None:
+            out.append(own)
+            continue
+        near = [out[-1]] if out else []
+        if i + 1 < len(shots) and shots[i + 1].get("_color") is not None:
+            near.append(shots[i + 1]["_color"])
+        order = PALETTE[i % len(PALETTE) :] + PALETTE[: i % len(PALETTE)]
+        out.append(
+            next(
+                (c for c in order if all(abs(luma(c) - luma(n)) >= 3 * MIN_GREY_STEP for n in near)),
+                max(order, key=lambda c: min((abs(luma(c) - luma(n)) for n in near), default=0)),
+            )
+        )
+    return out
 
 
 def painter(r):
@@ -48,6 +69,7 @@ def painter(r):
     font = ImageFont.load_default(size=max(12, H // 18))
     big = ImageFont.load_default(size=max(14, H // 12))
     cache = {}
+    colours = fills(r["shots"])
 
     def frame(si, card):
         key = (si, card)
@@ -55,10 +77,10 @@ def painter(r):
             return cache[key]
         shot = r["shots"][si]
         # A shot that sets its own colour is that flat colour with no label, so a
-        # planned black is black. Neighbours never share a colour (load_recipe), and
-        # the ten-colour palette never repeats between neighbours.
+        # planned black is black. load_recipe keeps own-colour neighbours apart in
+        # brightness and fills() does the same for palette shots.
         own = shot.get("_color")
-        fill = own or PALETTE[si % len(PALETTE)]
+        fill = colours[si]
         image = Image.new("RGB", (W, H), fill)
         draw = ImageDraw.Draw(image)
         if own is None:

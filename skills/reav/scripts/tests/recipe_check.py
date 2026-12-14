@@ -12,6 +12,16 @@ must fail the cut-time claim and only that one. Its first cut sits exactly on
 the 10 s hook window's edge, and its black shot must render black. The studio
 and teardown.md show both results, and compare sets the reference beside the
 animatic.
+
+field-test-recipe.json carries what made 6 of 12 animatics in the field test
+fail without a fault in the plan: a title card popping on and off a long flat
+take, which read as two cuts, and a shot left to the palette right after a mid
+grey, which the old palette filled with a purple of the same brightness so the
+detector saw no cut. A card that runs from a cut into a flat grey shot must
+not move that cut either. Its animatic must pass every declared claim. Two own
+colours too close in brightness to show a cut are refused before rendering, and
+so is a card set just inside a flat shot, as a round-two explainer plan had it:
+the short flat stretch it leaves reads as a fade and moves the cut.
 """
 
 import json
@@ -150,6 +160,35 @@ with tempfile.TemporaryDirectory() as temp:
     assert "an earlier or other recipe than recipe.json" in part
     assert "FAIL cut times within 2 frames" in part
     assert '"verify":[{"recipe":"recipe.json"' in (ref / "index.html").read_text()
+    field = here.with_name("field-test-recipe.json")
+    tag = call("animatic", field, temp / "out/field.mp4")
+    measured(temp / "field-anim", tag["animatic"])
+    tagged = call("verify", ref, temp / "field-anim", "--recipe", field)
+    assert tagged["pass"], tagged
+
+    close = json.loads(field.read_text())
+    close["shots"][5]["color"] = [106, 106, 106]
+    close["shots"][6]["color"] = [100, 100, 100]
+    (temp / "close.json").write_text(json.dumps(close))
+    refused = subprocess.run(
+        ["uv", "run", scripts / "animatic.py", temp / "close.json", temp / "out/close.mp4"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert refused.returncode and "differ by 6 grey levels" in refused.stderr, refused
+
+    inset = json.loads(field.read_text())
+    inset["text_cards"][1] = {"start": 30.3, "end": 32.5, "text": "TAKE 2"}
+    (temp / "inset.json").write_text(json.dumps(inset))
+    refused = subprocess.run(
+        ["uv", "run", scripts / "animatic.py", temp / "inset.json", temp / "out/inset.mp4"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert refused.returncode and "leaves 0.30 s of flat colour" in refused.stderr, refused
+
     print(
         "recipe check passed:",
         passed["claims"][0]["detail"],
