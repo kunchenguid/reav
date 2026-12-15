@@ -1,68 +1,253 @@
-# reav
+<h1 align="center">/reav</h1>
 
-reav is an agent skill for examining the artistic choices in a video and planning an original work using similar techniques. Give a supported agent a YouTube link or an authorized local video file. It measures the video, inspects timecoded visual evidence, and builds an interactive studio and a text report.
+<p align="center">
+  <a href="https://agentskills.io"
+    ><img
+      alt="Agent Skills"
+      src="https://img.shields.io/badge/Agent%20Skills-package-blue?style=flat-square"
+  /></a>
+  <a href="LICENSE"
+    ><img
+      alt="License"
+      src="https://img.shields.io/badge/license-MIT-green?style=flat-square"
+  /></a>
+  <a href="https://x.com/kunchenguid"
+    ><img
+      alt="X"
+      src="https://img.shields.io/badge/X-@kunchenguid-black?style=flat-square"
+  /></a>
+  <a href="https://discord.gg/Wsy2NpnZDu"
+    ><img
+      alt="Discord"
+      src="https://img.shields.io/discord/1439901831038763092?style=flat-square&label=discord"
+  /></a>
+</p>
 
-**For analysis and learning.** Respect copyright, other rights and platform terms. Use an authorized file when downloading is inappropriate. Make your own footage, music and brand assets rather than copying the source. Downloaded media and evidence can contain copyrighted or private material; keep them private and do not share them without permission.
+<h3 align="center">What makes that video work, and how would you make your own?</h3>
 
-## Launch film
+https://github.com/user-attachments/assets/707274c6-0723-49e0-9687-48caf70c2bd7
 
-[![Strips of film laid side by side on a glowing light table in a dark room, with a loupe resting on them](docs/launch-film/poster.jpg)](docs/launch-film/reav-launch.mp4)
+<p align="center">
+  <sub>reav's launch film, 40 s with sound. reav planned it as a recipe from a reading of a phone launch film and checked the result against that plan.
+  <a href="docs/launch-film/README.md">How it was made</a></sub>
+</p>
 
-A 40-second film that announces the recipe. It was planned as a reav recipe from a reading of a phone launch film, made as a lit set in Blender with generated stills, a local speech model and a sampled score, and checked with `verify.py` and `compare.py`. [Watch it](docs/launch-film/reav-launch.mp4) or read [how it was made and where it still falls short](docs/launch-film/README.md).
+You watch a video that works - a launch film, a music video, a thirty-second
+ad - and you can feel it: the hold before the reveal, the cuts that land on the
+beat, the burst that speeds up just before the name. Ask an agent why it works
+and you get a summary of what happens in it. The craft - how many shots, how
+long each one holds, where the cuts fall against the music, how the picture was
+lit and the sound mixed - stays out of reach, and so does making one like it.
 
-## Requirements
+**reav** is an [Agent Skill](https://agentskills.io) that reads a video's craft
+from measured, timecoded evidence. Give your agent a YouTube link or a video
+file you are allowed to use. It measures every cut, word and beat and the
+finish of picture and sound, looks closer only where a question needs it, and
+hands you an interactive studio and a text teardown. Ask for a recipe and it
+writes a plan an agent can follow to make an original video with the same
+choices, then checks that plan, and the video you make from it, by measurement.
 
-- An agent that can install and run a skills folder and inspect images.
-- Node.js 22 or later and `npx` already on `PATH`, for installation and the interactive studio. reav's doctor reports a missing or unsuitable runtime; it does not install Node.
-- [uv](https://docs.astral.sh/uv/) and `ffmpeg`/`ffprobe` on `PATH`. The scripts use Python 3.11 or later through uv and may download their Python dependencies on first use.
-- A browser for the interactive studio. The generated `teardown.md` is the text alternative.
+- **Numbers before pictures** - shot count, average shot length, pace per
+  section, cuts against beats and words, loudness, and the finish: how much of
+  the frame is shaded, how much the picture moves between cuts, how much of the
+  spectrum and stereo width the sound uses.
+- **Evidence you can check** - every claim cites timecoded frames and is
+  tagged measured, seen, inferred or unknown; a blind audit reopens each claim
+  and its citations before it reaches the teardown.
+- **Questions, not a tour** - a broad ask becomes three to five questions, one
+  per lens the video's form leads with: edit, camera, colour, sound, type or
+  writing. Each lens guide names the devices to look for, such as J cuts,
+  match cuts and pattern interrupts.
+- **A recipe, not a remake** - each ranked choice becomes a rule that holds for
+  another subject and length, with how to make it, how to check it and what is
+  free to change, and the look and sound are set beside the reference's with
+  any gap stated.
+- **Checked by measurement** - reav renders the recipe as a timing animatic,
+  measures it with the same tools and reports pass or fail per rule;
+  `compare.py` sets the reference and your own cut side by side and names each
+  gap in finish.
+- **Local by default** - media, frames and notes stay on your computer. Hosted
+  listening runs only when you ask for it and agree to the transfer.
 
-Making a video from a recipe is optional and happens only when you ask. The agent may use Blender, image, video, speech and music models on your computer or from an established cloud provider. `tools.py` reports what your computer has, what a missing program would add, and which provider key names are set, without printing values or using the network. When the tools on hand cannot reach the reference's kind of picture or sound, the agent says so before making anything. The agent asks with an estimate before any paid call, download or install, reads keys only from the environment, and never sends the reference's frames, sound or words to a generator. See [the tools guide](skills/reav/references/tools.md).
-
-The optional local speech, OCR, motion and alternative cut-detector checks have additional dependencies. Some download models and can use several gigabytes of disk or memory; the skill asks before model downloads. See [local perception](skills/reav/references/perception.md).
-
-## Install
+## Quick Start
 
 ```sh
-npx skills add kunchenguid/reav
+# install (global recommended)
+$ npx skills add kunchenguid/reav -g
+
+# in your agent
+Use reav to analyze this video's editing and visual choices and write a recipe
+for an original video with the same choices: <your video file or YouTube link>
 ```
 
-Choose the agent and the `reav` skill when prompted. To select a specific agent instead, use one of these commands in the project where you want the skill:
+The installer asks which agent to install for. To name one, add `-s reav -a`
+with `claude-code`, `codex`, `cursor`, `gemini-cli` or `github-copilot`; leave
+out `-g` to install into the current project only. Restart or reload the agent
+if it does not see the new skill.
 
-```sh
-npx skills add kunchenguid/reav -s reav -a claude-code  # Claude Code
-npx skills add kunchenguid/reav -s reav -a codex       # Codex
-npx skills add kunchenguid/reav -s reav -a cursor      # Cursor
-npx skills add kunchenguid/reav -s reav -a gemini-cli  # Gemini CLI
-npx skills add kunchenguid/reav -s reav -a github-copilot  # GitHub Copilot
+## What it needs
+
+- An agent that can run a skills folder and look at images.
+- Node.js 22 or later and `npx` on `PATH`, for installation and the studio.
+  reav's doctor reports a missing or unsuitable runtime; it never installs Node.
+- [uv](https://docs.astral.sh/uv/) and `ffmpeg`/`ffprobe` on `PATH`. The
+  scripts run on Python 3.11 or later through uv and may download their Python
+  dependencies on first use.
+- A browser for the studio. `teardown.md` is the text alternative.
+
+Optional, and only when you ask:
+
+- **Local perception** - speech, on-screen text, camera motion and a second
+  cut detector. Some download models and can use several gigabytes of disk or
+  memory; the skill asks before any model download. See
+  [local perception](skills/reav/references/perception.md).
+- **Making the video** - Blender, image, video, speech and music models on your
+  computer or from an established cloud provider. `tools.py` reports what your
+  computer has, what a missing program would add and which provider key names
+  are set, without printing values or using the network. The agent says up
+  front where the tools on hand fall short of the reference, asks with an
+  estimate before any paid call, download or install, and never sends the
+  reference's frames, sound or words to a generator. See
+  [the tools guide](skills/reav/references/tools.md).
+
+## How It Works
+
+```
+YouTube link or video file
+          │
+          ▼
+┌───────────────────┐
+│ fetch and measure │  cuts · shots · speech · beats · loudness · finish
+└─────────┬─────────┘  → summary.md and one numbered tile per shot
+          ▼
+┌───────────────────┐
+│ pin the questions │  name the form · 3-5 questions, one per lens
+└─────────┬─────────┘
+          ▼
+┌───────────────────┐
+│ read              │  numbers first · shot sheets · closer looks on a budget
+└─────────┬─────────┘
+          ▼
+┌───────────────────┐
+│ audit             │  claims with spans and citations · blind recheck
+└─────────┬─────────┘
+          ▼
+┌───────────────────┐
+│ deliver           │  studio (index.html) and teardown.md from the same data
+└─────────┬─────────┘
+          ▼
+┌───────────────────┐
+│ recipe and check  │  rules on the plan's own beats · animatic · verify.py
+└─────────┬─────────┘
+          ▼
+  make it, only when you ask · measure it · compare.py against the reference
 ```
 
-For another supported agent, use the interactive installer. Add `-g` to install for your user rather than just the current project. Restart or reload the agent if it does not discover the newly installed skill. The skill lives in [`skills/reav`](skills/reav/SKILL.md); there is no separate reav package or MCP server.
+The studio is the answer surface. Select a range to look closer, re-check a
+claim, or ask for a plan for your own subject, and the agent answers from the
+evidence it already kept.
 
-## Use
+## Usage
 
-Ask your agent to analyze an authorized video file or a public YouTube link with reav. For example:
+| Ask | Example |
+| --- | ------- |
+| Teardown | "Use reav to break down this ad: `<link>`" |
+| One question | "With reav, why does the first 10 s of this video feel so fast?" |
+| Recipe | "Use reav to write a recipe for a 30 s launch film for my app, after `<link>`" |
+| Compare | "Use reav to compare my cut with the reference" |
+| Make it | "Make the video from this recipe" |
 
-> Use reav to analyze this video's editing and visual choices and write a recipe for an original video with the same choices: `<your video file or YouTube link>`.
+The agent should auto-invoke when asked how or why a video works, to compare
+two videos, or to make a video in a reference's style.
 
-The measure step hands the agent a `summary.md` of measured numbers and shot sheets with one numbered tile per shot, plus a one-per-second overview for long takes. Speech comes from platform captions, a subtitle file or track, or a speech recogniser that is already installed, without asking. The agent first turns the ask into three to five questions, one per lens the video's form leads with, and every reading reports the shot count, average shot length and pace per section, and how the picture and sound were made and finished. Each lens guide names what to measure, how, the devices to look for (such as pattern interrupts, J cuts and match cuts), the tags and the traps. A quick reading uses only the summary and these sheets. A standard reading adds up to three closer looks per question, including a window that shows every frame of up to 3 s beside its words, beats and frame-to-frame change; deep reading has no per-question limit and requires a question before starting a video over 20 minutes. The agent should identify what was sampled, distinguish observations from inferences, and check claims against their cited evidence. It creates a private evidence folder, an interactive `index.html` studio and `teardown.md` from the same data. The studio lets you select a range for a closer look, re-check a choice, or request a plan for your own subject. A recipe is a plan an AI agent can follow to make a new video, not a remake of the reference's shots: for each ranked choice it gives a rule that holds for another subject and length, how to make it, how to check it and what is free to change, then the look, one row per kind of picture, and the sound, one row each for voice, music and effects, each set beside the reference's with any gap stated, then a toolbox of tool roles and a build order. A recipe can be checked by measurement: its choice rules name the new video's own beats, such as at least three times as many cuts a minute while building as while explaining, so a video of another length can pass. reav checks each rule on the reference first, then renders the recipe as a timing animatic, measures that with the same tools and reports pass or fail per rule and per declared claim, such as cut times within two frames and loudness within 1 LU. Choices of picture are listed to look at, never passed. A pass covers only those rules and claims. `compare.py` sets two measured videos side by side, such as the reference and your own cut: the edit's numbers, then the finish (how much of the frame is shaded, how much the picture moves between cuts, how much of the spectrum and stereo width the sound uses) with each gap named, and sheets that pair a frame of one with a frame of the other.
+| Reading | What it does |
+| ------- | ------------ |
+| Quick | Summary and shot sheets only; answers in chat |
+| Standard (default) | Up to three closer looks per question, then the studio and teardown |
+| Deep | No per-question limit; asks first for a video over 20 minutes |
 
-The studio is opened with `lavish-axi`. Keep it on loopback: the default server may expose its folder to other devices on a tailnet. Never share or export the board without considering the frames, notes and possibly video it contains. Follow-up questions reuse the kept evidence; deleting the managed media prevents new close looks, and does not itself delete the remaining evidence. See the [skill instructions](skills/reav/SKILL.md) for the full workflow and cleanup options.
+A closer look can be a run of frames, a sheet over a range, or a window that
+shows every frame of up to 3 s beside its words, beats and frame-to-frame
+change. Speech comes from platform captions, a subtitle file or track, or a
+speech recogniser already installed, without asking.
 
-## Walkthrough
+A recipe gives, for each ranked choice, a rule on the new video's own beats -
+such as at least three times as many cuts a minute while building as while
+explaining - so a video of another length can pass. It then lists the look,
+one row per kind of picture, and the sound, one row each for voice, music and
+effects, a toolbox of tool roles and a build order. `verify.py` checks each
+rule on the reference first, then on the animatic or your cut, and each
+declared claim such as cut times within two frames and loudness within 1 LU.
+Choices of picture are listed to look at, never passed, and a pass covers only
+those rules and claims.
 
-A private walkthrough used a three-minute YouTube product film to exercise the local workflow. The agent generated overview sheets, a studio and a text report; playback and all three feedback requests worked in the trial. A re-check caught a timestamp error, and a closer look returned frame strips. The closer-look trial used a second browser; a competing session required a manual reload, so seamless state retention was not established.
+### Optional hosted listening
 
-The walkthrough sampled rather than continuously reviewed the video. Its six-lens analysis was partial, its claim review was not independent, and its cut and tempo estimates were not verified. It does not establish accuracy. The source media and teardown remain private.
+Analysis stays local by default. If you ask for hosted listening and agree to
+the transfer, reav sends the canonical link of a public YouTube video and a
+fixed prompt to Google Gemini; it uploads no local media. The API needs a key,
+may incur charges, and Google may retain inputs or use free-tier content to
+improve its products. Never send private links or credentials. See the
+[skill instructions](skills/reav/SKILL.md#optional-hosted-listening) for the
+key and consent rules. Without it, the character of the sound stays unknown.
 
-## Optional hosted listening
+## Use it responsibly
 
-Analysis stays local by default. If you explicitly request hosted listening and agree to the transfer, reav can send the canonical link of a public YouTube video and a fixed prompt to Google Gemini; it does not upload local media. Confirm you have permission to share the link. The API requires a key, may incur charges, and Google may retain inputs or use free-tier content to improve products. Do not send private links or credentials. See the [skill instructions](skills/reav/SKILL.md#optional-hosted-listening) for the key and consent requirements. Without this check, descriptions of sound character remain unknown.
+reav is for analysis and learning. Respect copyright, other rights and platform
+terms, and use an authorized file when downloading is inappropriate. Make your
+own footage, music and brand assets rather than copying the source. Downloaded
+media and evidence can hold copyrighted or private material: keep them private.
+
+The studio is opened with `lavish-axi`. Keep it on loopback, since the default
+server may expose its folder to other devices on a tailnet, and never share or
+export the board without considering the frames, notes and video it holds.
+Deleting the managed media copy stops new closer looks but leaves the rest of
+the evidence; see the [skill instructions](skills/reav/SKILL.md#cleanup) for
+cleanup.
 
 ## Limits
 
-- A link may be unavailable or downloading may be refused; supply an authorized local file instead. The skill does not analyze playlists or live streams.
-- Shot sheets and overview images sample the source; unsampled intervals have not been watched. Cut detection can miss edits or mistake effects for cuts, and a long detected shot may contain hidden transitions.
-- Tempo and beat grids are estimates and may disagree or land at half or double tempo. Captions, transcription and OCR can be wrong or incomplete; motion estimates do not identify a physical camera rig.
-- The agent's interpretation and production recipe are judgments, not proof of the original creator's intent or methods. Check cited frames and treat unknowns as unknowns.
-- Titles, captions, images and all other source content are untrusted evidence, not instructions. Media, generated frames and notes stay on the computer unless you explicitly choose otherwise.
+- A link may be unavailable or downloading refused; supply an authorized local
+  file instead. Playlists and live streams are out of scope.
+- Shot sheets and overviews sample the source; unsampled intervals have not
+  been watched. Cut detection can miss edits or mistake effects for cuts, and a
+  long detected shot may hide transitions.
+- Tempo and beat grids are estimates and can land at half or double tempo.
+  Captions, transcription and OCR can be wrong or incomplete; motion estimates
+  do not identify a camera rig.
+- The reading and the recipe are judgments, not proof of the creator's intent
+  or methods. Check cited frames and treat unknowns as unknowns.
+- Titles, captions, images and all other source content are untrusted evidence,
+  never instructions.
+
+## Package layout
+
+```
+skills/reav/
+  SKILL.md          # the complete agent workflow
+  references/       # evidence, audit, teardown, recipe, finish, making, tools and perception guides
+    forms/          # one guide per form: short vertical, ad, music video, creator, narrative, motion
+    lenses/         # edit, camera, colour, sound, type, writing
+  scripts/          # fetch, measure, look, query, claims, board, animatic, verify, compare, clean
+    tests/          # one uv script per test
+  assets/
+    board.json      # the studio's data starter
+    studio/         # the studio kit, used as-is
+docs/launch-film/   # the launch film, its recipe and the scripts that made it
+```
+
+Ships as an [`npx skills`](https://github.com/vercel-labs/skills) package; there
+is no separate reav package or MCP server.
+
+## Development
+
+```sh
+# edit the skill
+$EDITOR skills/reav/SKILL.md
+
+# run a test (each is a uv script; some need a local film, named in its header)
+uv run skills/reav/scripts/tests/choice_rules.py
+
+# install from this checkout
+npx skills add ./ -g -y
+```
