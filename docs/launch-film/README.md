@@ -1,30 +1,12 @@
 # reav launch film
 
-A 40-second film that announces reav's recipe. reav planned it and checked it: the plan is a recipe written from reav's reading of a three-minute phone launch film, and the finished film was measured against that plan and against the reference.
+A 40-second film that announces reav's recipe. reav planned it and checked it: the plan is a recipe written from reav's reading of a three-minute phone launch film, and the finished film is measured against that plan and against the reference.
 
-[![Strips of film laid side by side on a glowing light table in a dark room, with a loupe resting on them](poster.jpg)](reav-launch.mp4)
+https://github.com/user-attachments/assets/707274c6-0723-49e0-9687-48caf70c2bd7
 
-[Watch the film (MP4, 40 s, 1920x1080, 15 MB)](reav-launch.mp4)
+[Download the film (MP4, 40 s, 1920x1080, 15 MB)](reav-launch.mp4) · [poster](poster.jpg)
 
 The subject is a skill, which has no body, so the film gives it one: an old film is taken apart on a light table, measured with a rule and a loupe, and reduced to one card; a new film is made from the card.
-
-## Why this is the second take
-
-The first take passed every timing check its recipe declared and still sat far below its reference. It was flat cards drawn in code, with a synthesised score and no voice. reav could not say so, because it measured cuts, pace and loudness and nothing about finish.
-
-reav now measures finish and compares it. The same readings on the reference, the first take and this take:
-
-| Reading | Reference | First take | This take |
-|---|---|---|---|
-| Shaded share of the median frame | 34% | 9% | 37% |
-| Flat share of the median frame | 53% | 78% | 48% |
-| Tones in use, bits | 4.0 | 2.4 | 4.9 |
-| Seconds with no movement inside a shot | 25% | 68% | 13% |
-| Third-octave bands within 20 dB of the loudest, of 30 | 27 | 12 | 28 |
-| Side level against mid | -8.6 dB | -22.5 dB | -9.5 dB |
-| Words a minute | 116 | none | 108 |
-
-These read texture, movement and spectrum, never taste. They show the kind of gap the first take had and that this take does not have it; they do not say this take is as good as its reference. See [What still falls short](#what-still-falls-short).
 
 ## What it carries from the reading
 
@@ -41,47 +23,59 @@ The recipe carries the reference's choices as rules, not its shots. No frame, so
 
 ## Look and sound
 
-The recipe now says, before anything is made, how each kind of picture and each layer of sound will be made and what gap the route leaves.
+The recipe says, before anything is made, how each kind of picture and each layer of sound is made and what gap that route leaves.
 
-| Picture class | Made as | Gap the plan declared |
+| Picture class | Made as | Gap the plan declares |
 |---|---|---|
 | Film on a light table in a dark room | A modelled light table, film strips, a glass loupe and a steel rule, path traced; the table is the main light | The pictures on the film are generated stills: nothing moves inside a frame of film, and no hand or person appears |
 | Flat lay and drawing on pale paper | Film pieces, colour chips, a pencil and a measured drawing of the cuts on cream paper under a soft top light and a low warm key | Objects lie still; only the camera moves |
 | Cards on a dark desk | Thick card stock with pressed type on a dark desk; a strip light sweeps across the held card | None |
 | Name on black | Drawn type under the film's grain | None |
 
-| Sound layer | Made as | Gap the plan declared |
+| Sound layer | Made as | Gap the plan declares |
 |---|---|---|
 | Voice | Thirteen lines, 59 words, from an open-licence speech model run on the computer | A synthetic voice: even pace and little feeling |
 | Music | Sampled piano, strings, guitar, marimba, taiko and glockenspiel from a free soundfont, with synthesised sub, pad and pulse at 180 BPM | Sampled and synthesised instruments, not players |
 | Effects | Synthesised shutter clicks on the burst, an impact on the hold, a click as each part locks, four rising hits on the lineup | No recorded sound of the objects on screen |
 
-## What the checks found
+## What the checks find
 
 `verify.py` runs the recipe's rules on the reference first, then on the film. All six measured rules pass on both, and the two rules that can only be looked at are listed for the eye, never as a pass. All six claims that the edit follows its plan pass: 36 of 36 cuts on their planned frames, 37 shots, an average shot of 1.081 s, no cut in the first 5 s, -16 LUFS and 40.000 s.
 
-`compare.py` puts the film beside its reference. It names no finish gap, where the first take had five: flatter pictures, more held seconds, less of the spectrum, nearer mono and no voice. It also pairs a frame of the reference with a frame of the film for each beat, to be judged by eye.
+`compare.py` puts the film beside its reference and names no finish gap. It also pairs a frame of the reference with a frame of the film for each beat, to be judged by eye. Its finish readings:
+
+| Reading | Reference | Film |
+|---|---|---|
+| Shaded share of the median frame | 34% | 37% |
+| Flat share of the median frame | 53% | 48% |
+| Tones in use, bits | 4.0 | 4.9 |
+| Seconds with no movement inside a shot | 25% | 13% |
+| Third-octave bands within 20 dB of the loudest, of 30 | 27 | 28 |
+| Side level against mid | -8.6 dB | -9.5 dB |
+| Words a minute | 116 | 108 |
+
+These read texture, movement and spectrum, never taste: they do not say the film is as good as its reference.
 
 The busiest second, around the burst, has 6 brightness swings in one region of the picture. That is three flashes, which is the WCAG 2.3.1 limit and not over it. `assemble.py` measures this on the encoded film and refuses a film over the limit. The burst shows one card per step, each in a different quarter of the frame, so no part of the picture flashes at the rate of the cuts.
 
-## What still falls short
+## Limits
 
 - Nothing is filmed. The reference has people, hands and a product in real light; this film is a rendered table top.
 - The pictures on the film strips are stills from an image model. They do not move.
 - The voice is synthetic and the instruments are sampled.
-- The film was judged by its maker's eye and by measurement, not by an audience.
+- The film is judged by measurement and by its maker's eye, not by an audience.
 
-## How it was made
+## How it is made
 
-One desktop computer made everything, on its built-in graphics processor. Rendering the 864 frames of the sets took 71 minutes.
+One desktop computer makes everything, on its built-in graphics processor. Rendering the 864 frames of the sets takes about 71 minutes.
 
 - **Sets, light and camera:** Blender 4.5, run without its window from `scene.py`. Three sets at one scale (1 unit is 100 mm), path traced with denoising, depth of field, motion blur and bloom.
-- **Pictures on the film:** seven stills from an image model, prompted for original subjects with no text. The copies in `pictures/` are JPEG; the film was rendered from the PNG originals.
+- **Pictures on the film:** seven stills from an image model, prompted for original subjects with no text. The copies in `pictures/` are JPEG; the film is rendered from the PNG originals.
 - **Textures and type:** `textures.py` draws the film strips, cards, rule, slip and the measured drawing from the pictures and the cue sheet. The drawing is the film's own cue sheet.
 - **Sound:** `sound.py` makes the narration, score, effects and mix from the cue sheet, at -16 LUFS.
 - **Edit and finish:** `assemble.py` lays the shots on the cue sheet's cuts, adds darker corners and grain to every frame, draws the name card and joins the sound.
 
-Licences of what the film uses: Blender is GPL (its renders are not covered by it, and `scene.py` is shared under this project's MIT licence). The speech model is Kokoro v1.0 (Apache-2.0). The soundfont is GeneralUser GS 2.0.3 (free for any use; `sound.py` saves its licence beside it). Among `sound.py`'s Python packages, num2words is LGPL-2.1 and the rest are MIT, BSD or Apache-2.0. The fonts are Noto Sans, Noto Serif Display and Roboto Condensed (SIL Open Font License 1.1) and Hack Nerd Font Mono (MIT). No operating system voice was used.
+Licences of what the film uses: Blender is GPL (its renders are not covered by it, and `scene.py` is shared under this project's MIT licence). The speech model is Kokoro v1.0 (Apache-2.0). The soundfont is GeneralUser GS 2.0.3 (free for any use; `sound.py` saves its licence beside it). Among `sound.py`'s Python packages, num2words is LGPL-2.1 and the rest are MIT, BSD or Apache-2.0. The fonts are Noto Sans, Noto Serif Display and Roboto Condensed (SIL Open Font License 1.1) and Hack Nerd Font Mono (MIT). No operating system voice is used.
 
 ## Make it again
 

@@ -4,8 +4,8 @@
 # ///
 """Compare end to end on two measured films, with their finish.
 
-A film that passed every timing check fell far short of its reference, and
-its maker asked why; reav now measures finish and names the gap.
+A film can pass every timing check and still fall far short of its
+reference; reav measures finish so it can name that gap (references/finish.md).
 
 Run with two evidence folders reav measured, media still inside: first the
 177 s reference, then the 40 s film made from its recipe (the pair whose

@@ -2,9 +2,9 @@
 
 A video's effect rests on two things. Its **structure**: what is cut where, how fast, against which sound. And its **finish**: light, lens, surface, movement inside the shot, grade, and a sound mix with a voice, music and effects. Structure can be counted, so it is tempting to read only that. A recipe that carries only structure produces the reference's cuts on a slide deck.
 
-That happened. A film was made from a recipe whose six rules all read the edit. It passed every rule and every claim, to the frame. Beside its reference it measured:
+A film made from a recipe whose six rules all read the edit can pass every rule and every claim, to the frame, and still sit far below its reference. Flat cards drawn in code, cut on such a recipe, measure beside the reference they were planned from:
 
-| | reference | made film |
+| | reference | flat cards |
 | --- | ---: | ---: |
 | shaded share of the frame | 34% | 9% |
 | seconds that hold almost still | 25% | 68% |
@@ -12,7 +12,7 @@ That happened. A film was made from a recipe whose six rules all read the edit. 
 | side against mid | −8.6 dB | −22.5 dB |
 | voice | 116 words a minute | none |
 
-Nothing in the reading had said how the reference's pictures were made, so nothing told the maker that flat drawings would not do.
+A reading that never says how the reference's pictures were made gives the maker no reason to think flat drawings will not do.
 
 So every reading that ends in a recipe also answers: **how was each kind of picture made and finished, and what is the sound made of?**
 

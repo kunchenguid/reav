@@ -13,8 +13,8 @@ whole candidate ledger goes in with one add, a batch with one bad row writes
 nothing and names that row, and verdicts go in one at a time with verdict.
 
 The recipe carries the look and the sound beside the cuts: a film made from a
-recipe fell far short of its reference and its maker asked why; the plan
-carried no look or sound, so the builder now refuses a recipe without them.
+recipe without them can pass every check and still fall far short of its
+reference, so the builder refuses a recipe without them.
 Both outputs show each row, and mark what a route leaves short of the reference.
 """
 

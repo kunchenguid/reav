@@ -6,8 +6,8 @@
 
 It needs ffmpeg, which packs each track without loss into a container reav reads.
 
-A film that passed every timing check fell far short of its reference, and
-its maker asked why; reav now measures finish and names the gap.
+A film can pass every timing check and still fall far short of its
+reference; reav measures finish so it can name that gap (references/finish.md).
 
 A track whose two channels carry one signal with opposite signs sums to
 nothing in mono, and a reading of the mid alone called it silent. A 1 kHz
