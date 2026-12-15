@@ -36,11 +36,12 @@ def name_card(w, h, n):
         fill=(236, 230, 216),
         anchor="ms",
     )
+    # The voice has just said the tagline, so the card gives the one thing left: how to get it.
     d.text(
-        (w / 2, h * 0.47 + 64 * s),
-        "read the craft  ·  make your own",
-        font=font("condl", round(30 * s)),
-        fill=(196, 72, 40),
+        (w / 2, h * 0.47 + 78 * s),
+        "npx skills add kunchenguid/reav",
+        font=font("mono", round(30 * s)),
+        fill=(214, 122, 92),
         anchor="ms",
     )
     lines = [
@@ -158,7 +159,7 @@ def main():
         raise SystemExit(
             f"{len(shots)} rendered shots for {len(starts) - 1} slots before the name card"
         )
-    w, h = Image.open(sorted(shots[0].glob("*.png"))[0]).size
+    w, h = Image.open(min(shots[0].glob("*.png"))).size
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     r2 = ((xx - w / 2) / (w / 2)) ** 2 + ((yy - h / 2) / (h / 2)) ** 2
     vignette = 1 - 0.13 * np.clip(r2 - 0.25, 0, None)
