@@ -2,7 +2,7 @@
 
 A 40-second film that announces reav's recipe. reav planned it and checked it: the plan is a recipe written from reav's reading of a three-minute phone launch film, and the finished film is measured against that plan and against the reference.
 
-https://github.com/user-attachments/assets/707274c6-0723-49e0-9687-48caf70c2bd7
+https://github.com/user-attachments/assets/78cb296b-d190-4ecc-b25a-d626fcbf5f03
 
 [Download the film (MP4, 40 s, 1920x1080, 15 MB)](reav-launch.mp4) · [poster](poster.jpg)
 
