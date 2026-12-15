@@ -76,6 +76,16 @@ with tempfile.TemporaryDirectory() as temp:
     # The working folder is often made after this report; its disk is still read.
     assert report_in(bin_, Path(temp) / "not-made-yet" / "W")["disk_free_gb"] >= 0
 
+    # From the ask to stop a plan falling back to flat drawings unremarked: with
+    # no Blender, the report says what Blender would add and what adding it
+    # takes, and a system voice carries its licence caution.
+    added = {row["program"]: row for row in got["add"]}
+    assert added["blender"]["roles"] == ["scene", "motion"], got["add"]
+    assert "REAV_BLENDER" in added["blender"]["takes"], added["blender"]
+    assert added["piper"]["roles"] == ["voice"], got["add"]
+    assert [row["program"] for row in got["cautions"]] == ["say"], got["cautions"]
+    assert "licen" in got["cautions"][0]["caution"], got["cautions"]
+
     # Blender kept outside PATH, such as unpacked into a scratch folder, is found
     # through REAV_BLENDER and fills both 3D roles.
     apart = Path(temp) / "blender-4"
@@ -87,6 +97,7 @@ with tempfile.TemporaryDirectory() as temp:
         "version": "Blender 4.2.0 stand-in",
     }, got["programs"]["blender"]
     assert got["roles"]["scene"] == ["blender"] and "blender" in got["roles"]["motion"]
+    assert [row["program"] for row in got["add"]] == ["piper"], got["add"]
     assert got["keys"]["OPENAI_API_KEY"] is False
 
 print("tools report passed")
