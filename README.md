@@ -76,17 +76,17 @@ choices, then checks that plan, and the video you make from it, by measurement.
 $ npx skills add kunchenguid/reav -g
 ```
 
+The installer asks which agent to install for. To name one, add `-s reav -a`
+with `claude-code`, `codex`, `cursor`, `gemini-cli` or `github-copilot`; leave
+out `-g` to install into the current project only. Restart or reload the agent
+if it does not see the new skill.
+
 Then ask your agent:
 
 ```text
 Use reav to read the editing and visual choices in this video and write a
 recipe for an original video with the same choices: <video file or YouTube link>
 ```
-
-The installer asks which agent to install for. To name one, add `-s reav -a`
-with `claude-code`, `codex`, `cursor`, `gemini-cli` or `github-copilot`; leave
-out `-g` to install into the current project only. Restart or reload the agent
-if it does not see the new skill.
 
 ## What it needs
 
