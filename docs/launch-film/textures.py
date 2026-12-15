@@ -13,6 +13,7 @@ import json
 import math
 import os
 import sys
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -512,7 +513,7 @@ def rule(out, ppm=30, length=150, width=15):
     img = Image.new("L", (w, h), 0)
     d = ImageDraw.Draw(img)
     f = font("cond", round(3.1 * ppm))
-    for mm in range(0, length + 1):
+    for mm in range(length + 1):
         x = round(mm * ppm)
         tall = 5.4 if mm % 10 == 0 else 3.8 if mm % 5 == 0 else 2.4
         d.line((x, 0, x, tall * ppm), fill=255, width=max(2, round(0.14 * ppm)))
@@ -558,7 +559,7 @@ def drawing(out, cues, variant=0, size=(4200, 2970)):
     sx = (x1 - x0) / dur
     # Shot blocks.
     top = 620
-    for i, (a, b) in enumerate(zip(cuts, cuts[1:])):
+    for i, (a, b) in enumerate(pairwise(cuts)):
         xa, xb = x0 + a * sx, x0 + b * sx
         d.rectangle((xa, top, xb, top + 330), outline=ink, width=mid)
         if b - a > 1.2:
@@ -652,7 +653,7 @@ def drawing(out, cues, variant=0, size=(4200, 2970)):
         )
         d.text((x + 70, ya + dy - 390), text, font=f, fill=ink)
     # Time scale.
-    for s in range(0, int(dur) + 1):
+    for s in range(int(dur) + 1):
         x = x0 + s * sx
         d.line(
             (x, top + 500 + 60, x, top + 500 + (110 if s % 5 == 0 else 85)),

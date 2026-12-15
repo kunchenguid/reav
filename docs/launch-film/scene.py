@@ -1014,7 +1014,17 @@ def ease(t, kind="inout"):
 
 def view(cx, cy, w, tilt=0.0, turn=0.0, z=FILM_Z, roll=0.0, f=4.0, deep=0.0):
     """A framing: w units of desk across, centred on (cx, cy, z); deep focuses that far past it."""
-    return dict(cx=cx, cy=cy, w=w, tilt=tilt, turn=turn, z=z, roll=roll, f=f, deep=deep)
+    return {
+        "cx": cx,
+        "cy": cy,
+        "w": w,
+        "tilt": tilt,
+        "turn": turn,
+        "z": z,
+        "roll": roll,
+        "f": f,
+        "deep": deep,
+    }
 
 
 def blend(a, b, u):
@@ -1475,10 +1485,9 @@ def rebuild(n=80):
     ]
     for o, (off, spin, lock) in zip(BUILD, ways):
         rest, rz = REST[o.name][0].copy(), REST[o.name][1][2]
+        off = Vector((off[0], off[1], 0.0))
 
-        def at(
-            f, rest=rest, rz=rz, off=Vector((off[0], off[1], 0.0)), spin=spin, lock=lock
-        ):
+        def at(f, rest=rest, rz=rz, off=off, spin=spin, lock=lock):
             u = 1 - ease((f - (lock - 13)) / 13, "out")
             return rest + off * u + Vector((0, 0, 0.1 * u)), rz + spin * u
 
