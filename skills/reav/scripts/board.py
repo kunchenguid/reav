@@ -221,12 +221,17 @@ def content(root, duration, sheets):
 
 
 ROLES = ["scene", "stills", "motion", "voice", "music", "type", "edit"]
+LAYERS = ["voice", "music", "effects"]
 TOOLS = ["local", "cloud"]
 LONGEST = 3600
 # A clock reading such as 0:32 or 1:02.5 names one moment of one video; a rule
 # must hold for another subject at another length, so it may not carry one.
 TIMECODE = re.compile(r"\b\d{1,2}:[0-5]\d\b")
 STARTER = "assets/board.json and references/recipe.md"
+PRODUCTION = {
+    "look": "one row per picture class, saying how it is made and finished",
+    "sound": "one row each for voice, music and effects",
+}
 
 
 def earlier(b):
@@ -249,13 +254,55 @@ def earlier(b):
     )
 
 
+def production(r, beats, roles):
+    """The look and the sound: a plan of the edit alone gives the right cuts on a slide deck."""
+    absent = [key for key in PRODUCTION if not r.get(key)]
+    require(
+        not absent,
+        ", ".join("recipe." + key for key in absent),
+        f"reav no longer builds a recipe without its {' and '.join(absent)}; add "
+        + " and ".join(f"{key} ({PRODUCTION[key]})" for key in absent)
+        + f" in the shape from {STARTER}",
+    )
+    classes, shown = [], []
+    for i, row in enumerate(array(r["look"], "recipe.look", 1)):
+        label = f"recipe.look[{i}]"
+        fields(row, label, "class reference ours finish role gap")
+        for j, beat in enumerate(array(row.get("beats"), label + ".beats", 1)):
+            require(beat in beats, f"{label}.beats[{j}]", "expected a beat_sheet beat")
+        require(row["role"] in roles, label + ".role", "expected a toolbox role")
+        classes.append(row["class"])
+        shown.extend(row["beats"])
+    require(
+        len(set(classes)) == len(classes), "recipe.look", "expected distinct classes"
+    )
+    bare = [k for k in dict.fromkeys(beats) if k not in shown]
+    require(not bare, "recipe.look", "no row for beat " + ", ".join(bare))
+    heard = []
+    for i, row in enumerate(array(r["sound"], "recipe.sound", 1)):
+        label = f"recipe.sound[{i}]"
+        fields(row, label, "layer reference ours role gap")
+        layer = row["layer"]
+        require(layer in LAYERS, label + ".layer", "expected " + ", ".join(LAYERS))
+        require(layer not in heard, label + ".layer", f"{layer} has a row already")
+        require(
+            row["role"] in [*roles, "none"],
+            label + ".role",
+            "expected a toolbox role, or none for a layer the new video leaves out",
+        )
+        heard.append(layer)
+    silent = [k for k in LAYERS if k not in heard]
+    require(not silent, "recipe.sound", "no row for " + ", ".join(silent))
+
+
 def recipe(b, choices):
-    """The agent's plan: one carry row per ranked choice, a toolbox, a build order."""
+    """The agent's plan: one carry row per ranked choice, the look, the sound, a toolbox, a build order."""
     r = b.get("recipe")
     fields(r, "recipe", "premise")
     for key in r:
         require(
-            key in ["premise", "duration", "carry", "toolbox", "build"],
+            key
+            in ["premise", "duration", "carry", "look", "sound", "toolbox", "build"],
             "recipe." + key,
             "unexpected field",
         )
@@ -295,7 +342,8 @@ def recipe(b, choices):
             "expected plan, check or a toolbox role",
         )
     beats = timed(b.get("beat_sheet"), "beat_sheet", length, "beat action", True)
-    names = {row["beat"] for row in beats}
+    names = [row["beat"] for row in beats]
+    production(r, names, roles)
     for i, row in enumerate(array(b.get("materials"), "materials", 1)):
         label = f"materials[{i}]"
         fields(row, label, "beat what role how")
@@ -624,6 +672,11 @@ def markdown(d):
     def where(c):
         return ", ".join(f"{tc(a)}–{tc(z)}" for a, z in c["spans"])
 
+    def gap(row):
+        if row["gap"] == "none":
+            return "- Gap: none"
+        return "- **Gap:** " + md(row["gap"])
+
     def claim(c):
         out.extend(
             [
@@ -679,6 +732,34 @@ def markdown(d):
                     f"- {name}: " + outcome(d["results"][row["choice"]][source])
                     for source, name in SOURCES
                 ),
+                "",
+            ]
+        )
+    out.extend(["### Look to carry", ""])
+    for row in r["look"]:
+        out.extend(
+            [
+                f"**{md(row['class'])}**",
+                "",
+                "- Beats: " + ", ".join(map(md, row["beats"])),
+                "- Reference: " + md(row["reference"]),
+                "- Ours: " + md(row["ours"]),
+                "- Finish: " + md(row["finish"]),
+                "- Role: " + md(row["role"]),
+                gap(row),
+                "",
+            ]
+        )
+    out.extend(["### Sound to carry", ""])
+    for row in r["sound"]:
+        out.extend(
+            [
+                f"**{md(row['layer'])}**",
+                "",
+                "- Reference: " + md(row["reference"]),
+                "- Ours: " + md(row["ours"]),
+                "- Role: " + md(row["role"]),
+                gap(row),
                 "",
             ]
         )

@@ -4,6 +4,8 @@ The maker is you, the agent. A recipe says how an agent makes a **new** video th
 
 Pick a premise: a different subject with the same production problem, at a length of its own. For each ranked choice, turn its **relationship** into a rule that holds for that subject and length, say how to make it, and how to tell on the finished video that it worked. “Flash at least eight earlier versions in about a second, then hold the new one with no cut” carries a choice; “cut to a chip at 0:32” copies a shot. Never send the reference's frames, sound or words to a generator, and never reuse its footage, music, logos, brand assets, scripts or designs.
 
+**Translate the picture, not just the structure.** A recipe that carries only cuts and counts gives the reference's edit on a slide deck: [the finish guide](finish.md) has the numbers from the time that happened. For each kind of picture the reference uses, decide what the new subject's picture of that kind is, at the same level of finish. A lit object in a studio stays a lit object: if the new subject is software, an idea or a service, give it a **body** (a thing on a desk, a place, a material, a tool in use) and light that. Never answer photography with a diagram, a held title card or a screen capture laid flat, unless the reference's own picture is one. The same goes for sound: a reference with a voice, music and effects is not carried by a tone under titles.
+
 ## The plan: `recipe`
 
 `recipe` in `board.json` is one object.
@@ -15,8 +17,10 @@ Pick a premise: a different subject with the same production problem, at a lengt
   - `make`: how you make it, by tool role and material: “Eight stills from one image prompt with a fixed camera, three frames each; one Blender render held 1.5 s under a moving light.”
   - `check`: how to tell on the made video, either a measurement reav takes (changes in a span, a pace ratio between two spans, cuts within two frames of an audio hit, seconds of true silence) or a look at named frames (“open a frame from each pair: the device, then its picture boxed on black”). Say which it is. Each check becomes a rule in `recipe.json`'s `rules`, a look included.
   - `free`: what may change without losing the choice, such as the subject, the count above the minimum, the length.
+- `look`: one `{class, beats, reference, ours, finish, role, gap}` row per picture class, and every `beat_sheet` beat in some row's `beats`. See [look and sound](#look-and-sound).
+- `sound`: one `{layer, reference, ours, role, gap}` row each for `voice`, `music` and `effects`.
 - `toolbox`: one `{role, use, route, check}` row per role the plan uses. Roles are `scene` (3D scenes and camera), `stills`, `motion` (moving shots), `voice`, `music`, `type` (type and graphics) and `edit`. `use` says what the role makes in this video; `route` names the tool and says local or cloud, from what `tools.py` found or what the person agreed to add; `check` is what to look at in that tool's output. Name a cloud model only with the date you looked it up on the provider's current list.
-- `build`: the ordered steps, each `{step, role, makes, check}`; `role` is `plan`, `check` or a toolbox role. A usual order: plan the beats and edit list and pass the animatic check; make the look frames and stills; make voice and music and measure where their hits land; render scenes and generate clips; assemble on the edit list; measure the result and check every carry row. Each step's check names what sends you back to it.
+- `build`: the ordered steps, each `{step, role, makes, check}`; `role` is `plan`, `check` or a toolbox role. A usual order: plan the beats and edit list and pass the animatic check; make one look frame per `look` row and pass the look-frame check below; make voice and music and measure where their hits land; render scenes and generate clips; assemble on the edit list; measure the result, check every carry row and compare the finish with the reference. Each step's check names what sends you back to it.
 
 Example rows, from a reading of a phone launch film:
 
@@ -27,6 +31,29 @@ Example rows, from a reading of a phone launch film:
 ```
 
 Replace the examples. A plan with more steps than the person can afford, or a route the computer lacks, is not a plan: fit the toolbox to what `tools.py` shows and the person agrees to.
+
+Fitting the toolbox never lowers the picture in silence. When the routes on hand cannot make a picture class or a sound layer at the reference's level, that row's `gap` says so, and you tell the person **before** making anything: what will fall short, and which route would close it, with its size or price (`tools.py` lists what could be added under `add`). They choose between adding the route and accepting the gap.
+
+## Look and sound
+
+`look` is the picture, class by class. Sort the reference's shots by how the picture was made (see [the finish guide](finish.md)), then give each class a row:
+
+- `class`: a short name of your own for the kind of picture, such as “object on a dark table”.
+- `beats`: the `beat_sheet` beats that use it. Every beat appears in at least one row.
+- `reference`: what the reference's picture of this class is: subject, light, lens and depth, surface, movement, grade. Cite the finish claims by ID.
+- `ours`: the new subject's picture of that class: what is in front of the camera, where the light comes from, how the camera moves. Concrete enough that two agents would build the same set.
+- `finish`: what makes it finished: depth of field, motion blur, bloom, grain, grade, and how type sits in it.
+- `role`: the toolbox role that makes it.
+- `gap`: what this route will not reach, in plain words, or `none`. The board and `teardown.md` mark every gap.
+
+`sound` is three rows, one per `layer`: `voice`, `music`, `effects`. `reference` says what the layer is there, with its measured numbers (words a minute, tempo, where it rises and drops, hits on cuts); `ours` what the new video's layer is; `role` the toolbox role, or `none` for a layer the new video leaves out; `gap` what that costs, or `none`. Leaving out a layer the reference has is always a gap.
+
+```json
+{"class": "object on a dark table", "beats": ["burst", "hold", "lineup"], "reference": "The product alone on black, one soft light from the side and a thin edge light, a slow push, shallow focus (C19b, C21).", "ours": "A printed card on a dark desk in Blender: soft key from the upper left, warm edge light, a slow push from a tilted camera.", "finish": "Focus falls off across the card, type pressed into the stock, bloom on the highlights, fine grain.", "role": "scene", "gap": "none"}
+{"layer": "voice", "reference": "One narrator, 116 words a minute, short sentences that stop before each cut (C12).", "ours": "One narrator at about 115 words a minute, each line ending before the next section starts.", "role": "voice", "gap": "A local speech model: steadier and less expressive than a recorded actor."}
+```
+
+**The look-frame check.** Before rendering shots, make one frame per `look` row at final size. Open it beside a reference frame of the same class (`look.py frame` on the reference) and ask: could these two frames sit in one film? Compare light, depth, surface and type, not subject. Then run the slide-deck test on your own frame: if it would look the same as a flat drawing with a label, it is not finished. Fix the set and the light until it passes, or write the gap down and tell the person. Never start the full render on a frame that fails.
 
 ## Two tables on the new video's clock
 
@@ -100,3 +127,5 @@ A made video can fail where its animatic passed, because generated pictures move
 - A generated clip can jump inside itself (the subject snaps to a new pose or angle), and the detector reads the jump as a cut. Measure each clip or open a `window` over it before placing it, and cut around the jump.
 - A picture that grows into a bright fill inside one shot, such as light flooding the lens, can read as a dissolve: verify lists it as an unplanned boundary. Open a `window` over it; if the plan needs the fill, report the claim's failure with that window rather than cutting the effect.
 - A frame filled with one flat colour next to a flat black or card reads as one fade, and the cuts on both sides are lost. Keep texture in a fill (grain, rays, the subject faintly through it), so its last frame is not one flat colour.
+
+Verify reads the edit. The finish is read by `compare.py`, on the made video only: its **Finish** table sets shading, movement and spectrum beside the reference's and names each gap in a sentence, and its `compare-pairs-*.jpg` sheets put a frame of the reference beside a frame of yours, beat by beat when `reference_spans` names the beats. An animatic is flat by design, so read its finish as nothing. A made video with a finish gap has not carried the reference, whatever verify says: close the gap or report it in the same breath as the pass.

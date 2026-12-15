@@ -246,3 +246,5 @@ th:first-child{width:24%}th:nth-child(2){width:30%}
 .carry .results li,.carry .results li:first-child{display:grid;grid-template-columns:62px 1fr;padding:1px 0;border:0}
 .res{font-size:11px;font-weight:600;color:var(--fg2);line-height:17px}
 .res.bad{color:var(--fg)}.res.eye,.res.none{color:var(--fg3);font-weight:400}
+/* A gap the route leaves is marked as a failed check is: brighter and heavier, never a new colour. */
+.meta dt.gap{color:var(--fg);font-weight:600}.meta dt.gap+dd{color:var(--fg)}

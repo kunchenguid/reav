@@ -652,6 +652,8 @@
       }).join("");
     }).join("")}</ul>`;
   }
+  /* What the route leaves short of the reference is marked; the word none is not a gap. */
+  const gap = (g) => `<dt${g === "none" ? "" : ' class="gap"'}>Gap</dt><dd>${esc(g)}</dd>`;
   /* Recipe: how an agent makes a new video that carries the ranked choices, then the form that asks for one. */
   const R = D.recipe,
     titles = Object.fromEntries(D.claims.map((c) => [c.id, c.title]));
@@ -660,6 +662,10 @@
   <p class="premise">${esc(R.premise)} <span class="mono">${fmt(R.duration)}</span></p>
   <h2>Choices to carry</h2>
   <ol class="carry">${R.carry.map((c) => `<li><p class="carry-head"><span class="mono">${esc(c.choice)}</span> ${esc(titles[c.choice] || "")}</p><dl class="meta"><dt>Rule</dt><dd>${esc(c.rule)}</dd><dt>Make</dt><dd>${esc(c.make)}</dd><dt>Check</dt><dd>${esc(c.check)}</dd><dt>Free</dt><dd>${esc(c.free)}</dd><dt>Result</dt><dd>${result(c.choice)}</dd></dl></li>`).join("")}</ol>
+  <h2>Look to carry</h2>
+  <ul class="carry">${R.look.map((l) => `<li><p class="carry-head">${esc(l.class)}</p><dl class="meta"><dt>Beats</dt><dd>${l.beats.map(esc).join(", ")}</dd><dt>Reference</dt><dd>${esc(l.reference)}</dd><dt>Ours</dt><dd>${esc(l.ours)}</dd><dt>Finish</dt><dd>${esc(l.finish)}</dd><dt>Role</dt><dd>${esc(l.role)}</dd>${gap(l.gap)}</dl></li>`).join("")}</ul>
+  <h2>Sound to carry</h2>
+  <ul class="carry">${R.sound.map((s) => `<li><p class="carry-head">${esc(s.layer)}</p><dl class="meta"><dt>Reference</dt><dd>${esc(s.reference)}</dd><dt>Ours</dt><dd>${esc(s.ours)}</dd><dt>Role</dt><dd>${esc(s.role)}</dd>${gap(s.gap)}</dl></li>`).join("")}</ul>
   <h2>Toolbox</h2>
   <dl class="meta toolbox">${R.toolbox.map((t) => `<dt>${esc(t.role)}</dt><dd>${esc(t.use)}<br><span class="route">${esc(t.route)}</span><br><small>Check: ${esc(t.check)}</small></dd>`).join("")}</dl>
   <h2>Build order</h2>
