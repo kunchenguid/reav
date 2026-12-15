@@ -68,9 +68,7 @@ def test_find_dialogue():
         assert hits["segments"] == [line] and not hits.get("words")
         rows = [dict(segment) for segment in data["segments"]]
         speech = {"model": "tiny", "language": "de"}
-        captions = [
-            dict(row, track="de", kind="embedded", words=[]) for row in rows
-        ]
+        captions = [dict(row, track="de", kind="embedded", words=[]) for row in rows]
         for method, extra, expected in (
             ("faster-whisper", {"speech": dict(speech, rows=rows)}, {"speech": speech}),
             ("embedded subtitles", {"captions": captions}, {}),
