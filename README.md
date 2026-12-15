@@ -76,8 +76,8 @@ choices, then checks that plan, and the video you make from it, by measurement.
 $ npx skills add kunchenguid/reav -g
 
 # in your agent
-Use reav to analyze this video's editing and visual choices and write a recipe
-for an original video with the same choices: <your video file or YouTube link>
+Use reav to read the editing and visual choices in this video and write a
+recipe for an original video with the same choices: <video file or YouTube link>
 ```
 
 The installer asks which agent to install for. To name one, add `-s reav -a`
@@ -225,10 +225,10 @@ cleanup.
 ```
 skills/reav/
   SKILL.md          # the complete agent workflow
-  references/       # evidence, audit, teardown, recipe, finish, making, tools and perception guides
-    forms/          # one guide per form: short vertical, ad, music video, creator, narrative, motion
+  references/       # how to read, audit, deliver, plan and make
+    forms/          # one guide per form of video
     lenses/         # edit, camera, colour, sound, type, writing
-  scripts/          # fetch, measure, look, query, claims, board, animatic, verify, compare, clean
+  scripts/          # fetch, measure, look, query, verify, compare and more
     tests/          # one uv script per test
   assets/
     board.json      # the studio's data starter
