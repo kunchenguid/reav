@@ -676,7 +676,13 @@ def check(r, got):
             f"integrated loudness within {lt:g} LU",
             lufs is not None and abs(lufs - r["loudness_lufs"]) <= lt,
             f"planned {r['loudness_lufs']:g} LUFS, measured "
-            + ("no audio" if lufs is None else f"{lufs:g} LUFS"),
+            + (
+                f"{lufs:g} LUFS"
+                if lufs is not None
+                else "no audio"
+                if "lufs" not in got
+                else "nothing: under 0.4 s of sound"
+            ),
         )
     if r.get("tempo_bpm") and c["tempo"]:
         bpm = got.get("tempo_bpm")

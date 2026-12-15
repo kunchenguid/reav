@@ -271,8 +271,14 @@ def write_summary(root, m):
     if not f["audio"]:
         L.append("- No audio stream")
     else:
+        lufs = sound.get("lufs")
         L.append(
-            f"- Integrated {sound.get('lufs')} LUFS, loudness range {sound.get('range_lu')} LU, "
+            (
+                f"- Integrated {lufs} LUFS, "
+                if lufs is not None
+                else "- Integrated loudness not measured: under 0.4 s of sound, shorter than one loudness block; "
+            )
+            + f"loudness range {sound.get('range_lu')} LU, "
             f"true peak {sound.get('true_peak_dbfs')} dBFS (ffmpeg ebur128)"
         )
         sil = sound["silence"]

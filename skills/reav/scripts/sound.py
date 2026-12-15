@@ -40,8 +40,10 @@ def pick_onsets(flux):
     if len(x) < 3 or not np.any(x):
         return []
     k = np.ones(121) / 121
-    mean = np.convolve(x, k, "same")
-    sd = np.sqrt(np.maximum(0, np.convolve(x * x, k, "same") - mean**2))
+    # numpy's "same" mode returns as many values as the longer input: 121 for
+    # under a second of sound. The centre of "full" keeps len(x).
+    mean = np.convolve(x, k)[60 : 60 + len(x)]
+    sd = np.sqrt(np.maximum(0, np.convolve(x * x, k)[60 : 60 + len(x)] - mean**2))
     # The floor keeps near-silent hiss from counting; 5% of the 99th percentile.
     floor = 0.05 * np.percentile(x, 99)
     peaks = (
@@ -102,6 +104,7 @@ def audio(media, f, cuts):
     onsets = []
     prev = np.zeros(257)
     tail = np.zeros(380)
+    heard = 0
     with subprocess.Popen(
         ff(
             media,
@@ -120,6 +123,7 @@ def audio(media, f, cuts):
     ) as process:
         while chunk := process.stdout.read(48000):
             y = np.frombuffer(chunk, dtype="<f4")
+            heard += len(y)
             energy.append(round(float(10 * np.log10(max(1e-12, (y * y).mean()))), 2))
             samples = np.r_[tail, y, np.zeros(-len(y) % 100)]
             tail = samples[-380:]
@@ -149,7 +153,8 @@ def audio(media, f, cuts):
         "energy_db_per_s": energy,
         "brightness_hz": brightness,
         "silence": silence,
-        "lufs": reading("I"),
+        # ebur128 gates 400 ms blocks; with none complete it prints its -70 LUFS floor.
+        "lufs": reading("I") if heard >= 0.4 * 12000 else None,
         "range_lu": reading("LRA"),
         "true_peak_dbfs": reading("Peak"),
     }
