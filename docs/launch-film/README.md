@@ -1,45 +1,99 @@
 # reav launch film
 
-A 40-second film that announces reav's recipe. reav planned it and checked it: the plan is a recipe written from reav's reading of a three-minute phone launch film, and the finished film was measured against that plan.
+A 40-second film that announces reav's recipe. reav planned it and checked it: the plan is a recipe written from reav's reading of a three-minute phone launch film, and the finished film was measured against that plan and against the reference.
 
-[![The reav studio's Recipe tab showing one choice to carry with its rule, how to make it, how to check it and what is free to change](poster.png)](reav-launch.mp4)
+[![A strip of film on a glowing light table in a dark room, one frame showing a lighthouse at dusk](poster.jpg)](reav-launch.mp4)
 
-[Watch the film (MP4, 40 s, 1280x720, 5.3 MB)](reav-launch.mp4)
+[Watch the film (MP4, 40 s, 1920x1080, TBD-SIZE MB)](reav-launch.mp4)
+
+The subject is a skill, which has no body, so the film gives it one: an old film is taken apart on a light table, measured with a rule and a loupe, and reduced to one card; a new film is made from the card.
+
+## Why this is the second take
+
+The first take passed every timing check its recipe declared and still sat far below its reference. It was flat cards drawn in code, with a synthesised score and no voice. reav could not say so, because it measured cuts, pace and loudness and nothing about finish.
+
+reav now measures finish and compares it. The same readings on the reference, the first take and this take:
+
+| Reading | Reference | First take | This take |
+|---|---|---|---|
+| Shaded share of the median frame | 0.47 | 0.06 | TBD-SHADED |
+| Flat share of the median frame | 0.41 | 0.78 | TBD-FLAT |
+| Tones in use, bits | 4.06 | 2.19 | TBD-TONES |
+| Seconds with no movement inside a shot | 25% | 68% | TBD-STILL |
+| Third-octave bands within 20 dB of the loudest, of 30 | 27 | 12 | TBD-BANDS |
+| Side level against mid | -8.6 dB | -22.5 dB | TBD-SIDE |
+| Words a minute | 116 | none | TBD-WPM |
+
+These read texture, movement and spectrum, never taste. They show the kind of gap the first take had and that this take does not have it; they do not say this take is as good as its reference. See [What still falls short](#what-still-falls-short).
 
 ## What it carries from the reading
 
-The recipe carries the reference's choices as rules, not its shots. Every picture is drawn in code and the music is synthesised, so no frame, sound or word of the reference is in the film.
+The recipe carries the reference's choices as rules, not its shots. No frame, sound or word of the reference is in the film.
 
 | Choice | Rule | In this film | Checked |
 |---|---|---|---|
-| Burst, then hold | Flash eight or more versions in about a second, then hold the new one with no cut | Eight earlier recipe layouts at three frames each, then the new choice card held 2 s under a moving light | Measured: seven changes inside the burst after its first cut, none in the hold |
-| Pace swing | Cut building passages at least three times faster than explaining and proving | Sketches every half second from 0:10, one long explanation shot from 0:17, then four proof shots | Measured: 137 shot changes a minute while building, 15 while explaining, 26 while proving |
-| Hold, then pull back | Hold one full-frame picture for 5 s or more, then pull back to the device that made it | reav's shot sheet of an earlier take fills the frame and pulls back into the reav studio over one 6 s shot | Measured: the first cut is at 0:06 |
-| Teardown, then assembly | Lay the parts flat near the start and on the same grid near the end | An old shoot's kit at 0:06.5; the recipe's parts at 0:32, then sliding into one page | Looked: same grid and framing |
-| Capture, then the result boxed | Show the capture, then its result boxed on black | A terminal measuring an earlier take, then its shot sheet; a terminal checking that take, then the result | Looked: both pairs |
-| Lineup on hits | Show four variants in a locked frame, cut on music hits within 2 frames | The install command for four agents | Measured: each cut within 8.3 ms of a music onset |
+| Hold, then pull back | Hold one full-frame picture for 5 s or more, then pull back to the device that made it | A landscape fills the frame for 3.5 s, then the camera pulls back until it is one frame of film on a light table | Measured: no shot change in the first 6 s |
+| Teardown, then assembly | Lay the parts flat near the start and bring them together near the end | The old film cut into its shots on pale paper at 0:06; three pieces of the new film and its sound strip lock into one strip at 0:31 | Looked: a frame of each |
+| Pace swing | Cut building passages at least three times faster than explaining | Thirteen shots in 5.7 s while measuring, then two shots of 3.7 s while explaining | Measured: TBD-RATIO |
+| Burst, then hold | Flash eight or more versions in about a second, then hold the new one with no cut | Eight earlier kinds of film notes at three frames each, then the recipe card held 2.3 s under a moving light | Measured: 8 changes in the burst, none in the hold |
+| Capture, then the result boxed | Show the capture, then its result alone on black | A new frame under the loupe, then that picture alone in a black card's window; a steel rule against the new film, then the slip of checked rules alone on the dark desk | Looked: both pairs |
+| Lineup on hits | Show four variants in one framing, cut on music hits within 2 frames | The recipe card in four paper stocks | Measured: 4 of 4 cuts on an onset |
 
-## What `verify.py` found
+## Look and sound
 
-The finished film passes all six claims the recipe declares: 35 of 35 planned cuts within 2 frames (the largest offset is 0 frames), 36 shots, an average shot of 1.111 s, no cut in the first 5 s, -16.0 LUFS and 40.000 s. A pass covers only these claims.
+The recipe now says, before anything is made, how each kind of picture and each layer of sound will be made and what gap the route leaves.
 
-## Choices made for this film
+| Picture class | Made as | Gap the plan declared |
+|---|---|---|
+| Film on a light table in a dark room | A modelled light table, film strips, a glass loupe and a steel rule, path traced; the table is the main light | The pictures on the film are generated stills: nothing moves inside a frame of film, and no hand or person appears |
+| Flat lay and drawing on pale paper | Film pieces, colour chips, a pencil and a measured drawing of the cuts on cream paper under a soft top light and a low warm key | Objects lie still; only the camera moves |
+| Cards on a dark desk | Thick card stock with pressed type on a dark desk; a strip light sweeps across the held card | None |
+| Name on black | Drawn type under the film's grain | None |
 
-- No narration. On-screen type carries the words, at three words a second or fewer.
-- No region of the picture flashes more than twice in any second. `make.py` measures this on the finished picture, over regions a quarter of a 10° field wide, and stops if any region flashes more than three times in a second (the WCAG 2.3.1 limit). The burst comes closest, with two flashes.
-- Made with Pillow, numpy and ffmpeg on one computer. No generative model, paid service or download was used. The fonts are Noto Sans (SIL Open Font License) and Hack Nerd Font Mono (MIT).
+| Sound layer | Made as | Gap the plan declared |
+|---|---|---|
+| Voice | Thirteen lines, 59 words, from an open-licence speech model run on the computer | A synthetic voice: even pace and little feeling |
+| Music | Sampled piano, strings, guitar, marimba, taiko and glockenspiel from a free soundfont, with synthesised sub, pad and pulse at 180 BPM | Sampled and synthesised instruments, not players |
+| Effects | Synthesised shutter clicks on the burst, an impact on the hold, a click as each part locks, four rising hits on the lineup | No recorded sound of the objects on screen |
+
+## What the checks found
+
+`verify.py` runs the recipe's rules on the reference first, then on the film. TBD-VERIFY
+
+`compare.py` puts the film beside its reference. TBD-COMPARE
+
+No region of the picture swings in brightness more than TBD-SWINGS times in any second (three flashes a second, six swings, is the WCAG 2.3.1 limit). `assemble.py` measures this on the encoded film and refuses a film over the limit. The burst shows one card per step, each in a different quarter of the frame, so no part of the picture flashes at the rate of the cuts.
+
+## What still falls short
+
+- Nothing is filmed. The reference has people, hands and a product in real light; this film is a rendered table top.
+- The pictures on the film strips are stills from an image model. They do not move.
+- The voice is synthetic and the instruments are sampled.
+- The film was judged by its maker's eye and by measurement, not by an audience.
+
+## How it was made
+
+One computer made everything: a desktop with an integrated graphics processor. Rendering 864 frames took about TBD-RENDER.
+
+- **Sets, light and camera:** Blender 4.5, run without its window from `scene.py`. Three sets at one scale (1 unit is 100 mm), path traced with denoising, depth of field, motion blur and bloom.
+- **Pictures on the film:** seven stills from an image model, prompted for original subjects with no text. The copies in `pictures/` are JPEG; the film was rendered from the PNG originals.
+- **Textures and type:** `textures.py` draws the film strips, cards, rule, slip and the measured drawing from the pictures and the cue sheet. The drawing is the film's own cue sheet.
+- **Sound:** `sound.py` makes the narration, score, effects and mix from the cue sheet, at -16 LUFS.
+- **Edit and finish:** `assemble.py` lays the shots on the cue sheet's cuts, adds darker corners and grain to every frame, draws the name card and joins the sound.
+
+Licences of what the film uses: Blender is GPL (its renders are not covered by it, and `scene.py` is shared under this project's MIT licence). The speech model is Kokoro v1.0 (Apache-2.0). The soundfont is GeneralUser GS 2.0.3 (free for any use; `sound.py` saves its licence beside it). Among `sound.py`'s Python packages, num2words is LGPL-2.1 and the rest are MIT, BSD or Apache-2.0. The fonts are Noto Sans, Noto Serif Display and Roboto Condensed (SIL Open Font License 1.1) and Hack Nerd Font Mono (MIT). No operating system voice was used.
 
 ## Make it again
 
-`recipe.json` is the edit list: shot starts, text cards, tempo, loudness and the claims `verify.py` checks. `make.py` draws, scores and assembles the film from it. The film shows its own shot sheet and check result, so it is made twice: once with stand-ins, which is measured and checked, then again with that measurement.
+`cues.json` is the clock: beats, cuts, hits and narration. `recipe.json` is the plan `verify.py` checks. The steps need [uv](https://docs.astral.sh/uv/), ffmpeg, Blender 4.5 and the fonts above (set `FILM_FONTS` to their folder if they are not installed). `sound.py` downloads about 390 MB of model weights and a soundfont into its work folder on first run.
 
 ```sh
-S=../../skills/reav/scripts
-uv run make.py recipe.json take1 --sans NotoSans.ttf --mono HackNerdFontMono-Regular.ttf
-uv run "$S/fetch.py" m1 -- take1/reav-launch.mp4 && uv run "$S/measure.py" m1
-uv run "$S/verify.py" m1 m1 --recipe recipe.json
-uv run make.py recipe.json take2 --sans NotoSans.ttf --mono HackNerdFontMono-Regular.ttf \
-    --measured m1 --verify m1/verify.json
-uv run "$S/fetch.py" m2 -- take2/reav-launch.mp4 && uv run "$S/measure.py" m2
-uv run "$S/verify.py" m2 m2 --recipe recipe.json
+W=/tmp/reav-film && mkdir -p "$W"
+uv run textures.py pictures cues.json "$W/tex"
+uv run sound.py --cues cues.json --work "$W/sound" --out "$W/sound.wav"
+blender -b --factory-startup -P scene.py -- --tex "$W/tex" --out "$W/frames" \
+    --shots all --size 1920x1080 --samples 96
+uv run assemble.py "$W/frames" cues.json "$W/sound.wav" "$W/reav-launch.mp4"
 ```
+
+Add `--preview --size 640x360` to the Blender line for a small animatic in a few minutes. To check a film against the plan and the reference, measure it into a new evidence folder and run `verify.py` and `compare.py` from `skills/reav/scripts` with the reference's evidence folder, as [the recipe guide](../../skills/reav/references/recipe.md) describes.
