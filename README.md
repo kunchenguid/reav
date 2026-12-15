@@ -28,8 +28,8 @@
 https://github.com/user-attachments/assets/707274c6-0723-49e0-9687-48caf70c2bd7
 
 <p align="center">
-  <sub>reav's launch film, 40 s with sound. reav planned it as a recipe from a reading of a phone launch film and checked the result against that plan.
-  <a href="docs/launch-film/README.md">How it was made</a></sub>
+  <sub>reav's launch film, made from a recipe reav wrote and checked by reav. Turn the sound on.</sub><br />
+  <sub><a href="docs/launch-film/README.md">How it was made</a></sub>
 </p>
 
 You watch a video that works - a launch film, a music video, a thirty-second
