@@ -88,18 +88,6 @@ Use reav to read the editing and visual choices in this video and write a
 recipe for an original video with the same choices: <video file or YouTube link>
 ```
 
-<table>
-  <tr>
-    <td>
-      This skill was built in Infinitary during a live coding session.<br />
-      <a href="https://youtu.be/qAfbI1Y8hzk">Watch how it was built on YouTube</a>
-    </td>
-    <td>
-      <a href="https://youtu.be/qAfbI1Y8hzk"><img src="https://i.ytimg.com/vi/qAfbI1Y8hzk/maxresdefault.jpg" alt="Watch the coding session on YouTube" width="240" /></a>
-    </td>
-  </tr>
-</table>
-
 ## What it needs
 
 - An agent that can run a skills folder and look at images.
@@ -127,6 +115,18 @@ Optional, and only when you ask:
   [the tools guide](skills/reav/references/tools.md).
 
 ## How It Works
+
+<table>
+  <tr>
+    <td>
+      This skill was built in <a href="https://getinfinitary.com">Infinitary</a> during a live coding session.<br />
+      <a href="https://youtu.be/qAfbI1Y8hzk">Watch how it was built on YouTube</a>
+    </td>
+    <td>
+      <a href="https://youtu.be/qAfbI1Y8hzk"><img src="https://i.ytimg.com/vi/qAfbI1Y8hzk/maxresdefault.jpg" alt="Watch the coding session on YouTube" width="240" /></a>
+    </td>
+  </tr>
+</table>
 
 ```
 YouTube link or video file
