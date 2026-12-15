@@ -2,6 +2,7 @@ import argparse
 import json
 import math
 import os
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -44,9 +45,14 @@ def main(fn):
 
 def load(path, *, limit=None):
     if limit is not None:
-        if not path.is_file():
-            raise ValueError(f"Expected a regular file: {path}")
-        with path.open("rb") as source:
+
+        def open_input(name, flags):
+            flags |= getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0)
+            return os.open(name, flags)
+
+        with open(path, "rb", opener=open_input) as source:
+            if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
+                raise ValueError(f"Expected a regular file: {path}")
             raw = source.read(limit + 1)
         if len(raw) > limit:
             raise ValueError(f"{path} exceeds {limit // 1024**2} MiB")
