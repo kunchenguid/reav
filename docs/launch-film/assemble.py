@@ -25,17 +25,25 @@ FLASH_LIMIT = 3
 
 
 def name_card(w, h, n):
-    """The name on black, coming up over the first third of a second."""
+    """The title on black, coming up over the first third of a second."""
     s = h / 1080
     img = Image.new("RGB", (w, h), (7, 7, 8))
     d = ImageDraw.Draw(img)
-    d.text(
-        (w / 2, h * 0.47),
-        "reav",
-        font=font("sans", round(132 * s), 700),
-        fill=(236, 230, 216),
-        anchor="ms",
-    )
+    # The initials take the command's orange so the name reav reads out of the title.
+    # Each run starts where the whole line's advance puts it, so the spacing matches
+    # the title set in one piece.
+    title = "Reverse Engineer Any Video"
+    bold = font("sans", round(96 * s), 700)
+    left = w / 2 - d.textlength(title, font=bold) / 2
+    for i, ch in enumerate(title):
+        initial = i == 0 or title[i - 1] == " "
+        d.text(
+            (left + d.textlength(title[:i], font=bold), h * 0.47),
+            ch,
+            font=bold,
+            fill=(214, 122, 92) if initial else (236, 230, 216),
+            anchor="ls",
+        )
     # The voice has just said the tagline, so the card gives the one thing left: how to get it.
     d.text(
         (w / 2, h * 0.47 + 78 * s),

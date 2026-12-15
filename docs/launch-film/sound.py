@@ -90,9 +90,9 @@ CHORDS = """
 62   68   -6  1200 0.5  0.9   0.55 0 0.4  F1   F3 A3 C4 G4 A4
 68   73   -6  1200 0.5  0.7   0.55 0 0.4  C2   C3 G3 C4 E4 G4
 73   79   -8  1100 0.3  0.6   0.8  2 0.5  D1   D3 A3 D4 F4
-79   83.5 -8  1100 0.2  0.6   0.8  2 0.5  Bb1  Bb2 F3 Bb3 D4
-83.5 89.5 -7  1200 0.2  0.6   0.8  2 0.5  F1   F3 A3 C4 F4
-89.5 94   -7  1300 0.2  0.6   0.8  2 0.5  C2   C3 G3 C4 E4
+79   83   -8  1100 0.2  0.6   0.8  2 0.5  Bb1  Bb2 F3 Bb3 D4
+83   89   -7  1200 0.2  0.6   0.8  2 0.5  F1   F3 A3 C4 F4
+89   94   -7  1300 0.2  0.6   0.8  2 0.5  C2   C3 G3 C4 E4
 94   98   -6  1400 0.3  0.5   0.9  1 0.5  G1   G2 D3 G3 Bb3 D4
 98   102  -5  1900 0.3  0.5   1.0  1 0.5  A1   A2 E3 A3 D4 E4
 102  104  -4  2600 0.2  0.04  1.1  1 0.5  A1   A2 E3 A3 C#4 E4
@@ -111,7 +111,7 @@ PIANO = """
 62:F3:56:4 64:C4:46:4 62:A5:62:2 64:G5:54:2 66:F5:54:1.5 67:C5:48:3
 68:C3:56:4 70:G3:46:3 68:E5:58:2 70:D5:52:2 72:E5:50:2
 73:D5:50:3 73:A5:46:3 79:D5:48:3 79:F5:44:3
-83.5:C5:48:3 83.5:A5:44:3 89.5:E5:48:3 89.5:G5:44:3
+83:C5:48:3 83:A5:44:3 89:E5:48:3 89:G5:44:3
 """
 PLUCK = {"teardown": 74, "build": 78, "proof": 70, "reassembly": 80}  # first velocity
 # The drum chart. Columns: section, sound, beats between strikes, the first
@@ -582,11 +582,15 @@ def compose(cues, sf2):
         every, first, g0, g1, where, enter = map(float, nums)
         s0, s1 = part[sec]
         for b in np.arange(s0 + first, s1 - 1e-6, every):
+            if sec == "proof" and kind == "kick" and b > s1 - 2:
+                continue  # the fill below takes the last beat
             r = (b - s0) / (s1 - s0)
             if r >= enter:
                 strike(kind, b, g0 + (g1 - g0) * (r - enter) / (1 - enter), where)
     for k, gain in ((0, 0.8), (0.5, 1.0)):  # the fill into the burst
         strike("tom", part["build"][1] - 1 + k, gain, -0.25, 1 + 0.3 * k)
+    for k, gain in ((0, 0.6), (0.5, 0.8)):  # the fill into reassembly
+        strike("tom", part["proof"][1] - 1 + k, gain, -0.25, 1 + 0.3 * k)
     for k, t in enumerate(hits["locks"]):
         strike("tom", t / BEAT, 0.7 + 0.1 * k, 0.3 * (-1) ** k, 1 + 0.12 * k)
         latch = ping([2100 * 1.06**k, 420], [0.015, 0.01], [0.5, 0.5], 0.08)

@@ -30,7 +30,7 @@ The recipe says, before anything is made, how each kind of picture and each laye
 | Film on a light table in a dark room | A modelled light table, film strips, a glass loupe and a steel rule, path traced; the table is the main light | The pictures on the film are generated stills: nothing moves inside a frame of film, and no hand or person appears |
 | Flat lay and drawing on pale paper | Film pieces, colour chips, a pencil and a measured drawing of the cuts on cream paper under a soft top light and a low warm key | Objects lie still; only the camera moves |
 | Cards on a dark desk | Thick card stock with pressed type on a dark desk; a strip light sweeps across the held card | None |
-| Name on black | Drawn type under the film's grain | None |
+| Title on black | Drawn type under the film's grain | None |
 
 | Sound layer | Made as | Gap the plan declares |
 |---|---|---|
@@ -49,9 +49,9 @@ The recipe says, before anything is made, how each kind of picture and each laye
 | Shaded share of the median frame | 34% | 37% |
 | Flat share of the median frame | 53% | 48% |
 | Tones in use, bits | 4.0 | 4.9 |
-| Seconds with no movement inside a shot | 25% | 13% |
+| Seconds with no movement inside a shot | 25% | 10% |
 | Third-octave bands within 20 dB of the loudest, of 30 | 27 | 28 |
-| Side level against mid | -8.6 dB | -9.5 dB |
+| Side level against mid | -8.6 dB | -9.4 dB |
 | Words a minute | 116 | 108 |
 
 These read texture, movement and spectrum, never taste: they do not say the film is as good as its reference.
