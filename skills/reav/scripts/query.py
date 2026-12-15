@@ -5,6 +5,15 @@
 from core import current, emit, interval, load, main, open_folder, parser
 
 
+def search_text(text):
+    # Limit temporary strings from splitting and folding a single segment.
+    if len(text) > 65536:
+        raise ValueError(
+            "Search phrases and transcript segments must fit in 65536 characters"
+        )
+    return " ".join(text.split()).casefold()
+
+
 def query():
     p = parser()
     p.add_argument(
@@ -27,9 +36,17 @@ def query():
     )
     p.add_argument("start", type=float, nargs="?", default=0.0)
     p.add_argument("end", type=float, nargs="?", default=float("inf"))
-    args = p.parse_args()
+    p.add_argument("--contains", help="Find literal text within transcript segments")
+    args = p.parse_intermixed_args()
+    if args.contains is not None:
+        if args.view != "transcript":
+            p.error("--contains is only available for transcript")
+        phrase = search_text(args.contains)
+        if not phrase:
+            p.error("--contains needs a nonempty phrase")
     r = args.folder / "measures"
-    d = open_folder(args.folder)["facts"]["duration"]
+    limit = 64 * 1024**2 if args.contains is not None else None
+    d = open_folder(args.folder, limit=limit)["facts"]["duration"]
     a = args.start
     # An end past the last frame is the common way to ask for "to the end";
     # the reply's range says where it was cut.
@@ -40,7 +57,7 @@ def query():
         current(args.folder)
 
     def read(name):
-        return load(r / (name + ".json"))
+        return load(r / (name + ".json"), limit=limit)
 
     def overlaps(x, y):
         return x < b and y > a
@@ -110,8 +127,14 @@ def query():
                 k: x for k, x in s.items() if k not in ("segments", "words")
             },
             "segments": [x for x in s["segments"] if overlaps(x["start"], x["end"])],
-            "words": [x for x in s["words"] if a <= x["start"] < b],
         }
+        if args.contains is None:
+            data["words"] = [x for x in s["words"] if a <= x["start"] < b]
+        else:
+            # Word timings can come from a different track than the wording.
+            data["segments"] = [
+                x for x in data["segments"] if phrase in search_text(x["text"])
+            ]
     elif v == "scores":
         data = [[t, x] for t, x in read(v) if a <= t < b]
     elif v == "shots":

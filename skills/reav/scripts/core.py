@@ -1,6 +1,7 @@
 import argparse
 import json
 import math
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -41,7 +42,15 @@ def main(fn):
         sys.exit(str(exc)[:2000])
 
 
-def load(path):
+def load(path, *, limit=None):
+    if limit is not None:
+        if not path.is_file():
+            raise ValueError(f"Expected a regular file: {path}")
+        with path.open("rb") as source:
+            raw = source.read(limit + 1)
+        if len(raw) > limit:
+            raise ValueError(f"{path} exceeds {limit // 1024**2} MiB")
+        return json.loads(raw.decode("utf8"))
     return json.loads(path.read_text(encoding="utf8"))
 
 
@@ -62,15 +71,35 @@ def parser():
     return p
 
 
-def open_folder(folder):
-    if folder.is_symlink() or any(x.is_symlink() for x in folder.rglob("*")):
+def bounded_entries(folder):
+    """Count entries as we go, even in a directory with many children."""
+    pending = [folder]
+    count = 0
+    while pending:
+        with os.scandir(pending.pop()) as entries:
+            for entry in entries:
+                count += 1
+                if count > 100000:
+                    raise ValueError("Too many files in the evidence folder")
+                yield entry
+                if entry.is_dir(follow_symlinks=False):
+                    pending.append(entry.path)
+
+
+def open_folder(folder, *, limit=None):
+    entries = folder.rglob("*") if limit is None else bounded_entries(folder)
+    if folder.is_symlink() or any(x.is_symlink() for x in entries):
         raise ValueError("Expected an evidence directory without links")
-    m = load(folder / "manifest.json")
+    m = load(folder / "manifest.json", limit=limit)
     if not isinstance(m, dict) or m.get("schema") != "reav/1":
         raise ValueError("Not a reav evidence folder")
     facts = m.get("facts")
     media = facts.get("media") if isinstance(facts, dict) else None
-    if not isinstance(media, str) or "\0" in media or Path(media).parent != Path("media"):
+    if (
+        not isinstance(media, str)
+        or "\0" in media
+        or Path(media).parent != Path("media")
+    ):
         raise ValueError("facts.media: expected a relative path under media/")
     return m
 
