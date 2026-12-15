@@ -2,9 +2,9 @@
 
 A 40-second film that announces reav's recipe. reav planned it and checked it: the plan is a recipe written from reav's reading of a three-minute phone launch film, and the finished film was measured against that plan and against the reference.
 
-[![A strip of film on a glowing light table in a dark room, one frame showing a lighthouse at dusk](poster.jpg)](reav-launch.mp4)
+[![Strips of film laid side by side on a glowing light table in a dark room, with a loupe resting on them](poster.jpg)](reav-launch.mp4)
 
-[Watch the film (MP4, 40 s, 1920x1080, TBD-SIZE MB)](reav-launch.mp4)
+[Watch the film (MP4, 40 s, 1920x1080, 15 MB)](reav-launch.mp4)
 
 The subject is a skill, which has no body, so the film gives it one: an old film is taken apart on a light table, measured with a rule and a loupe, and reduced to one card; a new film is made from the card.
 
@@ -16,13 +16,13 @@ reav now measures finish and compares it. The same readings on the reference, th
 
 | Reading | Reference | First take | This take |
 |---|---|---|---|
-| Shaded share of the median frame | 0.47 | 0.06 | TBD-SHADED |
-| Flat share of the median frame | 0.41 | 0.78 | TBD-FLAT |
-| Tones in use, bits | 4.06 | 2.19 | TBD-TONES |
-| Seconds with no movement inside a shot | 25% | 68% | TBD-STILL |
-| Third-octave bands within 20 dB of the loudest, of 30 | 27 | 12 | TBD-BANDS |
-| Side level against mid | -8.6 dB | -22.5 dB | TBD-SIDE |
-| Words a minute | 116 | none | TBD-WPM |
+| Shaded share of the median frame | 34% | 9% | 37% |
+| Flat share of the median frame | 53% | 78% | 48% |
+| Tones in use, bits | 4.0 | 2.4 | 4.9 |
+| Seconds with no movement inside a shot | 25% | 68% | 13% |
+| Third-octave bands within 20 dB of the loudest, of 30 | 27 | 12 | 28 |
+| Side level against mid | -8.6 dB | -22.5 dB | -9.5 dB |
+| Words a minute | 116 | none | 108 |
 
 These read texture, movement and spectrum, never taste. They show the kind of gap the first take had and that this take does not have it; they do not say this take is as good as its reference. See [What still falls short](#what-still-falls-short).
 
@@ -34,7 +34,7 @@ The recipe carries the reference's choices as rules, not its shots. No frame, so
 |---|---|---|---|
 | Hold, then pull back | Hold one full-frame picture for 5 s or more, then pull back to the device that made it | A landscape fills the frame for 3.5 s, then the camera pulls back until it is one frame of film on a light table | Measured: no shot change in the first 6 s |
 | Teardown, then assembly | Lay the parts flat near the start and bring them together near the end | The old film cut into its shots on pale paper at 0:06; three pieces of the new film and its sound strip lock into one strip at 0:31 | Looked: a frame of each |
-| Pace swing | Cut building passages at least three times faster than explaining | Thirteen shots in 5.7 s while measuring, then two shots of 3.7 s while explaining | Measured: TBD-RATIO |
+| Pace swing | Cut building passages at least three times faster than explaining | Thirteen shots in 5.7 s while measuring, then two shots of 3.7 s while explaining | Measured: 138 changes a minute against 16, 8.4 times |
 | Burst, then hold | Flash eight or more versions in about a second, then hold the new one with no cut | Eight earlier kinds of film notes at three frames each, then the recipe card held 2.3 s under a moving light | Measured: 8 changes in the burst, none in the hold |
 | Capture, then the result boxed | Show the capture, then its result alone on black | A new frame under the loupe, then that picture alone in a black card's window; a steel rule against the new film, then the slip of checked rules alone on the dark desk | Looked: both pairs |
 | Lineup on hits | Show four variants in one framing, cut on music hits within 2 frames | The recipe card in four paper stocks | Measured: 4 of 4 cuts on an onset |
@@ -58,11 +58,11 @@ The recipe now says, before anything is made, how each kind of picture and each 
 
 ## What the checks found
 
-`verify.py` runs the recipe's rules on the reference first, then on the film. TBD-VERIFY
+`verify.py` runs the recipe's rules on the reference first, then on the film. All six measured rules pass on both, and the two rules that can only be looked at are listed for the eye, never as a pass. All six claims that the edit follows its plan pass: 36 of 36 cuts on their planned frames, 37 shots, an average shot of 1.081 s, no cut in the first 5 s, -16 LUFS and 40.000 s.
 
-`compare.py` puts the film beside its reference. TBD-COMPARE
+`compare.py` puts the film beside its reference. It names no finish gap, where the first take had five: flatter pictures, more held seconds, less of the spectrum, nearer mono and no voice. It also pairs a frame of the reference with a frame of the film for each beat, to be judged by eye.
 
-No region of the picture swings in brightness more than TBD-SWINGS times in any second (three flashes a second, six swings, is the WCAG 2.3.1 limit). `assemble.py` measures this on the encoded film and refuses a film over the limit. The burst shows one card per step, each in a different quarter of the frame, so no part of the picture flashes at the rate of the cuts.
+The busiest second, around the burst, has 6 brightness swings in one region of the picture. That is three flashes, which is the WCAG 2.3.1 limit and not over it. `assemble.py` measures this on the encoded film and refuses a film over the limit. The burst shows one card per step, each in a different quarter of the frame, so no part of the picture flashes at the rate of the cuts.
 
 ## What still falls short
 
@@ -73,7 +73,7 @@ No region of the picture swings in brightness more than TBD-SWINGS times in any 
 
 ## How it was made
 
-One computer made everything: a desktop with an integrated graphics processor. Rendering 864 frames took about TBD-RENDER.
+One desktop computer made everything, on its built-in graphics processor. Rendering the 864 frames of the sets took 71 minutes.
 
 - **Sets, light and camera:** Blender 4.5, run without its window from `scene.py`. Three sets at one scale (1 unit is 100 mm), path traced with denoising, depth of field, motion blur and bloom.
 - **Pictures on the film:** seven stills from an image model, prompted for original subjects with no text. The copies in `pictures/` are JPEG; the film was rendered from the PNG originals.

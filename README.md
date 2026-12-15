@@ -6,7 +6,7 @@ reav is an agent skill for examining the artistic choices in a video and plannin
 
 ## Launch film
 
-[![A strip of film on a glowing light table in a dark room, one frame showing a lighthouse at dusk](docs/launch-film/poster.jpg)](docs/launch-film/reav-launch.mp4)
+[![Strips of film laid side by side on a glowing light table in a dark room, with a loupe resting on them](docs/launch-film/poster.jpg)](docs/launch-film/reav-launch.mp4)
 
 A 40-second film that announces the recipe. It was planned as a reav recipe from a reading of a phone launch film, made as a lit set in Blender with generated stills, a local speech model and a sampled score, and checked with `verify.py` and `compare.py`. [Watch it](docs/launch-film/reav-launch.mp4) or read [how it was made and where it still falls short](docs/launch-film/README.md).
 
