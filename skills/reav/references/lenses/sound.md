@@ -6,6 +6,7 @@ What the viewer hears, how it is shaped, and how it sits against the picture.
 
 - From `summary.md` and `measures/audio.json`: integrated loudness (LUFS), loudness range (LU) and true peak (dBFS); most streaming and social platforms normalise near -14 LUFS.
 - Level and brightness per second: build-ups, drops and quiet sections. Silences and where they fall against cuts and lines.
+- Third-octave bands in use, level per band and side against mid, from the Finish section of `summary.md`. The layers (voice, music, effects) and how they sit together: [the finish guide](../finish.md).
 - Tempo with its confidence, beat support and onsets; hard cuts against beats and onsets with chance beside each.
 - Speech: source, words per minute over the speaking span, time to the first word, spoken sentences and shot changes per sentence.
 
