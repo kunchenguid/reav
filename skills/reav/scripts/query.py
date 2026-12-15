@@ -122,6 +122,10 @@ def query():
             )
     elif v == "transcript":
         s = read(v)
+        if args.contains is not None:
+            s.pop("captions", None)
+            if "speech" in s:
+                s["speech"].pop("rows", None)
         data = {
             "whole_video": {
                 k: x for k, x in s.items() if k not in ("segments", "words")

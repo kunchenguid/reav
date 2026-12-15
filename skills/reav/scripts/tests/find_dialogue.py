@@ -66,6 +66,21 @@ def test_find_dialogue():
         assert "limit" in query("transcript")
         hits = query("transcript", "--contains", "straße")["data"]
         assert hits["segments"] == [line] and not hits.get("words")
+        rows = [dict(segment) for segment in data["segments"]]
+        speech = {"model": "tiny", "language": "de"}
+        captions = [
+            dict(row, track="de", kind="embedded", words=[]) for row in rows
+        ]
+        for method, extra, expected in (
+            ("faster-whisper", {"speech": dict(speech, rows=rows)}, {"speech": speech}),
+            ("embedded subtitles", {"captions": captions}, {}),
+        ):
+            transcript.write_text(json.dumps(dict(data, method=method, **extra)))
+            for bounds in ([], ["2", "3"]):
+                assert query("transcript", *bounds, "--contains", "straße")["data"] == {
+                    "whole_video": {"method": method, **expected},
+                    "segments": [line],
+                }
         transcript.write_text(
             '{"method":"none","segments":[],"words":[],"reason":"No speech"}'
         )
