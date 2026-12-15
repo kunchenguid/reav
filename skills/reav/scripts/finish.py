@@ -74,29 +74,35 @@ def picture(media, f):
     w, h = map(int, f["aspect"].split(":"))
     h = max(2, round(WIDTH * h / w / 2) * 2)
     size = WIDTH * h * 3
-    rows = []
-    with subprocess.Popen(
-        ff(
-            media,
-            "-map",
-            f"0:{f['video_index']}",
-            "-vf",
-            f"fps=2,scale={WIDTH}:{h}:flags=area",
-            "-pix_fmt",
-            "rgb24",
-            "-f",
-            "rawvideo",
-            "-",
-        ),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-    ) as process:
-        while len(raw := process.stdout.read(size)) == size:
-            row = texture(np.frombuffer(raw, np.uint8).reshape(h, WIDTH, 3))
-            if row:
-                rows.append(row)
-        if process.wait():
-            raise ValueError("Video decoding failed")
+    rows, read = [], 0
+    # fps=2 rounds a clip under a quarter second to no frame; then read its first.
+    for rate, first in (("fps=2,", []), ("", ["-frames:v", "1"])):
+        with subprocess.Popen(
+            ff(
+                media,
+                "-map",
+                f"0:{f['video_index']}",
+                "-vf",
+                f"{rate}scale={WIDTH}:{h}:flags=area",
+                *first,
+                "-pix_fmt",
+                "rgb24",
+                "-f",
+                "rawvideo",
+                "-",
+            ),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+        ) as process:
+            while len(raw := process.stdout.read(size)) == size:
+                read += 1
+                row = texture(np.frombuffer(raw, np.uint8).reshape(h, WIDTH, 3))
+                if row:
+                    rows.append(row)
+            if process.wait():
+                raise ValueError("Video decoding failed")
+        if read:
+            break
 
     def spread(key):
         values = [row[key] for row in rows]
