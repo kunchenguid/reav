@@ -11,6 +11,11 @@ The ledger is written the way a reading writes it: the field test found readers
 adding 20 to 30 claims one call at a time and editing verdicts by hand, so the
 whole candidate ledger goes in with one add, a batch with one bad row writes
 nothing and names that row, and verdicts go in one at a time with verdict.
+
+The recipe carries the look and the sound beside the cuts: a film made from a
+recipe fell far short of its reference and its maker asked why; the plan
+carried no look or sound, so the builder now refuses a recipe without them.
+Both outputs show each row, and mark what a route leaves short of the reference.
 """
 
 import json
@@ -23,6 +28,11 @@ from pathlib import Path
 builder = Path(__file__).resolve().parents[1] / "board.py"
 ledger = builder.with_name("claims.py")
 source = Path(sys.argv[1])
+FINISH = "Flat shading, one palette per street, motion blur on the backdrop only."
+BED = "One 20 s bed of ffmpeg tones on a 140 BPM grid."
+SHORT = "Tones will not reach a scored and mixed track."
+LABELS = {"measured": 1, "seen": 3, "inferred": 0, "unknown": 0}
+VERDICTS = {"supported": 4, "contradicted": 0, "not shown": 1}
 
 
 def claims(root, *args, stdin=None, error=None):
@@ -56,6 +66,14 @@ def run(root, data, error=None):
         return json.loads(result.stdout)
 
 
+def part(report, start, end):
+    """The text between two markers, which must both be there in that order."""
+    _, opened, rest = report.partition(start)
+    body, closed, _ = rest.partition(end)
+    assert opened and closed, (start, end)
+    return body
+
+
 with tempfile.TemporaryDirectory() as temp:
     root = Path(temp)
     shutil.copy(source / "manifest.json", root)
@@ -83,13 +101,55 @@ with tempfile.TemporaryDirectory() as temp:
     data["recipe"].update(
         premise="A courier cycles one route through a new town.",
         duration=20,
+        look=[
+            {
+                "class": "Profile ride",
+                "beats": ["Run"],
+                "reference": "A small figure in profile crosses flat graphic sets, "
+                "and the whole palette changes at each location.",
+                "ours": "One Blender scene: a courier on a bicycle in profile, "
+                "the camera tracking sideways past three streets.",
+                "finish": FINISH,
+                "role": "scene",
+                "gap": "Block models will not reach its character animation.",
+            }
+        ],
+        sound=[
+            {
+                "layer": "voice",
+                "reference": "No speech: no captions, and none was recognised.",
+                "ours": "No voice; the ride is told in pictures.",
+                "role": "none",
+                "gap": "none",
+            },
+            {
+                "layer": "music",
+                "reference": "A score under the whole film, measured near 140 BPM.",
+                "ours": BED,
+                "role": "music",
+                "gap": SHORT,
+            },
+            {
+                "layer": "effects",
+                "reference": "Not listened to; unknown under the score.",
+                "ours": "No effects; the bed carries the ride.",
+                "role": "none",
+                "gap": "Unknown until the reference is listened to.",
+            },
+        ],
         toolbox=[
             {
                 "role": "scene",
                 "use": "The route and the rider",
                 "route": "Local: Blender, run by a script",
                 "check": "The rider stays in profile",
-            }
+            },
+            {
+                "role": "music",
+                "use": "One bed under the whole ride",
+                "route": "Local: ffmpeg tones",
+                "check": "The first beat lands on the first frame",
+            },
         ],
         build=[
             {
@@ -181,14 +241,54 @@ with tempfile.TemporaryDirectory() as temp:
     data["recipe"]["carry"].append(dict(rule, choice="stop", rule="Stop at 0:44."))
     run(root, data, "recipe.carry[2].rule")
     data["recipe"]["carry"][2] = dict(rule, choice="stop")
+
+    def plan(**change):
+        return dict(data, recipe=dict(data["recipe"], **change))
+
+    # A plan of the cuts alone is refused, with what to add and where it is described.
+    cuts_only = {k: v for k, v in data["recipe"].items() if k != "look"}
+    run(
+        root,
+        dict(data, recipe=cuts_only),
+        "recipe.look: reav no longer builds a recipe without its look; add look "
+        "(one row per picture class, saying how it is made and finished) "
+        "in the shape from assets/board.json and references/recipe.md",
+    )
+    # Every beat is made as some picture class: a second beat needs a look row too.
+    brake = {"start": 16, "end": 20, "beat": "Stop", "action": "Brake at the counter"}
+    ride = dict(data["beat_sheet"][0], end=16)
+    run(root, dict(data, beat_sheet=[ride, brake]), "recipe.look: no row for beat Stop")
+    # A look is made by a tool the plan has: stills is a role, but not in this toolbox.
+    drawn = dict(data["recipe"]["look"][0], role="stills")
+    run(root, plan(look=[drawn]), "recipe.look[0].role: expected a toolbox role")
+    # The sound is voice, music and effects, each stated even when left out.
+    run(
+        root,
+        plan(sound=data["recipe"]["sound"][:2]),
+        "recipe.sound: no row for effects",
+    )
+
     result = run(root, data)
-    assert result["labels"]["seen"] == 3 and result["labels"]["measured"] == 1
-    assert result["labels"]["inferred"] == 0 and result["audit"]["not shown"] == 1
+    assert result["labels"] == LABELS and result["audit"] == VERDICTS
+    # Both outputs carry what the plan says of the look and the sound.
+    page = (root / "index.html").read_text(encoding="utf8")
+    studio = json.loads(
+        part(page, '<script type="application/json" id="data">', "</script>")
+    )
+    assert studio["recipe"]["look"][0]["finish"] == FINISH
+    assert studio["recipe"]["sound"][1]["ours"] == BED
+    report = (root / "teardown.md").read_text(encoding="utf8")
+    look = part(report, "### Look to carry\n", "### Sound to carry\n")
+    sound = part(report, "### Sound to carry\n", "## Toolbox\n")
+    assert "- Finish: " + FINISH in look and "- Ours: " + BED in sound
+    # What a route leaves short of the reference is marked; the word none is not.
+    assert "- **Gap:** " + SHORT in part(sound, "**music**", "**effects**")
+    assert "- Gap: none" in part(sound, "**voice**", "**music**")
     # The pre-publication audit must account for every supported finding, even
     # when the missing ID would otherwise still count in the ledger totals.
     audit = [sys.executable, builder.with_name("claims.py"), root, "audit"]
     counts = json.loads(subprocess.check_output(audit))
-    assert counts == {"labels": result["labels"], "verdicts": result["audit"]}
+    assert counts == {"labels": LABELS, "verdicts": VERDICTS}
     write(root, "board.json", dict(data, findings=[]))
     missing = subprocess.run(audit, check=False, text=True, capture_output=True)
     assert missing.returncode and "repeat" in missing.stderr, missing

@@ -49,6 +49,24 @@ KEYS = [
     "HF_TOKEN",
 ]
 OTHER_KEY = re.compile(r"[A-Z0-9_]+_(API_KEY|API_TOKEN|API_SECRET)")
+# What a missing program would add, and what adding it takes. Shown so a plan that
+# falls back to drawing in code says what it gives up, and what would close it.
+ADD = {
+    "blender": {
+        "roles": ["scene", "motion"],
+        "gives": "lit 3D sets, objects and camera moves, with depth of field and motion blur; drawing in code does not reach these",
+        "takes": "a free download of a few hundred MB that runs unpacked from any folder, with no install; point REAV_BLENDER at it",
+    },
+    "piper": {
+        "roles": ["voice"],
+        "gives": "narration from a local speech model whose licence allows publishing",
+        "takes": "a download of a model's weights, a few hundred MB; any local speech model under an open licence serves",
+    },
+}
+# A route that is here but carries a condition the plan must respect.
+CAUTIONS = {
+    "say": "A voice that ships with the operating system is often licensed for personal use only; read its licence before publishing a video that uses it.",
+}
 # Blender is often installed as an app, not on PATH.
 APPS = {"blender": ["/Applications/Blender.app/Contents/MacOS/Blender"]}
 
@@ -157,6 +175,16 @@ def report():
             },
             "ffmpeg_filters": filters,
             "runners": [n for n in RUNNERS if programs[n]],
+            "add": [
+                {"program": name} | row
+                for name, row in ADD.items()
+                if not programs[name]
+            ],
+            "cautions": [
+                {"program": name, "caution": text}
+                for name, text in CAUTIONS.items()
+                if programs[name]
+            ],
             "keys": keys,
             "other_keys": other,
             "note": "Key names only, never values. No network was used: a set key is not a working key, and a runner says nothing about which models it holds.",

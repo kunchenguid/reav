@@ -5,6 +5,7 @@ How shots are framed, who moves relative to what, and how the camera moves.
 ## Measure
 
 - Aspect ratio, frame size and rate from `summary.md`.
+- How much the picture moves between cuts, from the Finish section of `summary.md`. Lens, depth and movement per picture class: [the finish guide](../finish.md).
 - Per tile on the shot sheets: shot size (extreme wide, wide, medium, close, extreme close), angle, subject position, headroom, eye line and depth of field.
 - The distribution of shot sizes across the video, and how it changes toward the climax.
 - Motion inside shots: `measures/change.json` and, with consent, `measures/motion.json` from [local perception](../perception.md).

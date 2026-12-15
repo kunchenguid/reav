@@ -7,6 +7,7 @@ The look, what directs the eye, and how both change.
 - Palette changes and repeats from `summary.md` and `measures/visual.json`; colour over time in `measures/barcode.png`.
 - Palette changes and palettes over a range: `query.py` colour. A flash shows as a spike in a window's `diff_prev`.
 - A palette shift that lands on a section boundary or a repeat that returns a look.
+- Shaded and flat share of the frame and the spread of tones, from the Finish section of `summary.md`. Light, surface and grade per picture class: [the finish guide](../finish.md).
 
 ## How
 

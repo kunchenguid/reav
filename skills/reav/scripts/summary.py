@@ -5,6 +5,7 @@ from reav's own measures so it never disagrees with shots.json.
 """
 
 import bisect
+import itertools
 import math
 import statistics
 
@@ -135,7 +136,7 @@ def write_summary(root, m):
             "- Pace by thirds (changes per minute): "
             + ", ".join(
                 f"{tc(a)}-{tc(b)} {sum(1 for t in bounds if a <= t < b) / (b - a) * 60:.1f}"
-                for a, b in zip(edges, edges[1:])
+                for a, b in itertools.pairwise(edges)
             )
         )
     if change:
@@ -333,6 +334,53 @@ def write_summary(root, m):
             "so quote level changes rather than absolute dB; "
             "sound character (instruments, voices, effects) is not measured."
         )
+
+    L += ["", "## Finish (measured)", ""]
+    if not (out / "finish.json").exists():
+        L.append("Not measured: media removed before this measure existed.")
+    else:
+        fin = load(out / "finish.json")
+        pic, moves, mix = fin["picture"], fin["motion"], fin["sound"]
+        if pic["frames"]:
+            shaded, flat, tones = (
+                pic[k] for k in ("shaded_share", "flat_share", "tones_bits")
+            )
+            L.append(
+                f"- Picture texture, median of {pic['frames']} frames at 2 a second (10th to 90th percentile): "
+                f"shaded {pct(shaded[1])} of the frame ({pct(shaded[0])} to {pct(shaded[2])}), "
+                f"flat {pct(flat[1])} ({pct(flat[0])} to {pct(flat[2])}), "
+                f"tones {tones[1]:.2f} bits of 6 ({tones[0]:.2f} to {tones[2]:.2f})"
+            )
+        else:
+            L.append("- Picture texture: no sampled frame brighter than black")
+        if moves:
+            L.append(
+                f"- Movement inside shots: {pct(moves['still_share'])} of seconds hold almost still "
+                f"(change under 0.3 of 255), median change {moves['change_median']}"
+            )
+        else:
+            L.append("- Movement inside shots: no change measure in this folder")
+        if not mix:
+            L.append("- Sound: no audio stream")
+        elif not mix["bands_db"]:
+            L.append("- Sound: silent or under a fifth of a second, so no spectrum")
+        else:
+            side = mix["side_to_mid_db"]
+            L.append(
+                f"- Sound: {mix['bands_within_20db']} of 30 third-octave bands within 20 dB of the loudest; "
+                + (
+                    "no side signal (mono, or two copies of one channel)"
+                    if side is None
+                    else f"side against mid {side} dB"
+                )
+                + f"; crest {mix['crest_db']} dB"
+            )
+            L.append(
+                "- Band levels against the whole, dB: "
+                + ", ".join(f"{k} {v}" for k, v in mix["bands_db"].items())
+                + " (sub under 60 Hz, bass to 250, mid to 2000, presence to 6000, air above)"
+            )
+        L.append(f"- Limits: {fin['limits']}")
 
     L += ["", "## Pictures", ""]
     if sheets:

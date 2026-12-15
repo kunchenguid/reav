@@ -67,6 +67,16 @@ with tempfile.TemporaryDirectory() as temp:
     # so it cannot set type and the type role must not name it.
     assert got["roles"]["type"] == [] and got["ffmpeg_filters"] == {"drawtext": False}
 
+    # From the ask to stop a plan falling back to flat drawings unremarked: with
+    # no Blender, the report says what Blender would add and what adding it
+    # takes, and a system voice carries its licence caution.
+    added = {row["program"]: row for row in got["add"]}
+    assert added["blender"]["roles"] == ["scene", "motion"], got["add"]
+    assert "REAV_BLENDER" in added["blender"]["takes"], added["blender"]
+    assert added["piper"]["roles"] == ["voice"], got["add"]
+    assert [row["program"] for row in got["cautions"]] == ["say"], got["cautions"]
+    assert "licen" in got["cautions"][0]["caution"], got["cautions"]
+
     with_type = Path(temp) / "bin-type"
     with_type.mkdir()
     stand_in(with_type, "ffmpeg", " T.C drawtext          V->V       Draw text on top of video frames using libfreetype library.")
@@ -87,6 +97,7 @@ with tempfile.TemporaryDirectory() as temp:
         "version": "Blender 4.2.0 stand-in",
     }, got["programs"]["blender"]
     assert got["roles"]["scene"] == ["blender"] and "blender" in got["roles"]["motion"]
+    assert [row["program"] for row in got["add"]] == ["piper"], got["add"]
     assert got["keys"]["OPENAI_API_KEY"] is False
 
 print("tools report passed")

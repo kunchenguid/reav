@@ -285,3 +285,82 @@ def shot_sheets(root, f, shots, frames, max_tiles=96):
     save(root / "sheets/shots.json", result)
     register(root, [*files, "sheets/shots.json"])
     return result
+
+
+PAIR_ROWS = 6
+
+
+def pair_sheets(a, fa, b, fb, pairs):
+    """Sheets of frame pairs from two videos, written into b as compare-pairs-NNN.jpg.
+
+    pairs are (seconds in a, seconds in b, name or None). Each row is a's frame
+    beside b's, each fitted to 480 px and labelled with its side, the time asked
+    for and the name; six rows a sheet.
+    """
+    box = 480
+    sides = [(a / fa["media"], fa, "A"), (b / fb["media"], fb, "B")]
+    sizes = [tile_box(f["aspect"], box) for _, f, _ in sides]
+
+    def grab(job):
+        (media, f, _), (cw, ch), t = job
+        return run(
+            ff(
+                media,
+                "-map",
+                f"0:{f['video_index']}",
+                "-frames:v",
+                "1",
+                "-vf",
+                f"scale={cw}:{ch}",
+                "-f",
+                "image2pipe",
+                "-vcodec",
+                "png",
+                "-",
+                start=t,
+            )
+        )
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        raws = list(
+            pool.map(
+                grab,
+                [(sides[i], sizes[i], pair[i]) for pair in pairs for i in (0, 1)],
+            )
+        )
+    pad, lab, per = 4, 22, PAIR_ROWS
+    height = max(ch for _, ch in sizes)
+    font = ImageFont.load_default(size=16)
+    files = []
+    for offset in range(0, len(pairs), per):
+        batch = pairs[offset : offset + per]
+        sheet = Image.new(
+            "RGB",
+            (2 * (box + pad) + pad, pad + len(batch) * (height + lab + pad)),
+            "#141414",
+        )
+        draw = ImageDraw.Draw(sheet)
+        for row, pair in enumerate(batch):
+            y = pad + row * (height + lab + pad)
+            for i in (0, 1):
+                x = pad + i * (box + pad)
+                raw = raws[2 * (offset + row) + i]
+                if raw:
+                    with Image.open(io.BytesIO(raw)) as im:
+                        sheet.paste(im.convert("RGB"), (x, y + lab))
+                else:
+                    draw.text(
+                        (x + 6, y + lab + 6), "no frame", fill="#ffb4b4", font=font
+                    )
+                ms = round(pair[i] * 1000)
+                text = (
+                    f"{sides[i][2]}  {ms // 60000}:{ms // 1000 % 60:02}.{ms % 1000:03}"
+                )
+                if pair[2]:
+                    text += "  " + pair[2]
+                    while draw.textlength(text, font=font) > box - 4:
+                        text = text[:-2] + "…"
+                draw.text((x + 2, y + 2), text, fill="#ffe678", font=font)
+        files.append(f"compare-pairs-{len(files) + 1:03}.jpg")
+        sheet.save(b / files[-1], quality=88)
+    return files

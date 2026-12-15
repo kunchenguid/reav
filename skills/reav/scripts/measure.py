@@ -14,9 +14,10 @@ from core import (
     parser,
     save_measure,
 )
+from finish import finish
 from pictures import extract
 from sound import audio
-from summary import pack, speech_files
+from summary import pack, speech_files, write_summary
 from transcript import transcript
 from visual import colours, scenes
 
@@ -36,6 +37,7 @@ def measure():
             [r["time"] for r in edits["boundaries"] if r["kind"] == "cut"],
         )
         save_measure(out / "audio.json", sound)
+        finish(out, f)
         speech_files(
             root,
             f,
@@ -57,9 +59,15 @@ def measure():
         edits, visual, sound = [
             load(out / (key + ".json")) for key in ("edits", "visual", "audio")
         ]
+        late = not (out / "finish.json").exists() and (root / f["media"]).exists()
+        if late:
+            # Measured before finish existed: add it while the media is still here.
+            finish(out, f)
         if "shot_sheets" not in m:
             # Measured before shot sheets existed: add them, speech and the summary.
             pack(root, m)
+        elif late:
+            write_summary(root, m)
     tr = load(out / "transcript.json")
     emit(
         {

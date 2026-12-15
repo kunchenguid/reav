@@ -212,6 +212,43 @@ with tempfile.TemporaryDirectory() as temp:
             }
             for key in board["choices"]
         ],
+        look=[
+            {
+                "class": "Bakery interiors",
+                "beats": ["Arrive"],
+                "reference": "Feature-style 3D: a dim barbershop under warm lamps, "
+                "with shallow focus on the faces.",
+                "ours": "Blender scenes of a bakery at night: block models, "
+                "one warm oven light against a cold window.",
+                "finish": "Depth of field on the wide, then one grade: "
+                "warm lamps, blue shadows, light grain.",
+                "role": "scene",
+                "gap": "Block models will not reach its character animation.",
+            }
+        ],
+        sound=[
+            {
+                "layer": "voice",
+                "reference": "Short spoken lines, from the uploader's captions.",
+                "ours": "No speech: the baker works alone.",
+                "role": "none",
+                "gap": "The reference's dialogue has no counterpart.",
+            },
+            {
+                "layer": "music",
+                "reference": "Not listened to: shot sheets and summary only.",
+                "ours": "No music: the toolbox has no music role.",
+                "role": "none",
+                "gap": "Unknown until the reference is listened to.",
+            },
+            {
+                "layer": "effects",
+                "reference": "Not listened to: shot sheets and summary only.",
+                "ours": "No effects: the toolbox has no role to make them.",
+                "role": "none",
+                "gap": "Unknown until the reference is listened to.",
+            },
+        ],
         toolbox=[
             {
                 "role": "scene",
