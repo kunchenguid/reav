@@ -66,3 +66,7 @@ Run `uv run scripts/tests/recipe_check.py SOURCE` with the Agent 327 link to che
 Run `uv run scripts/tests/choice_rules.py` to check the choice rules' edge rule on Agent 327's cuts and on generated plans with a fixed seed; it needs no media. Add `--cases 20000` for a wider search.
 
 Run `uv run scripts/tests/tools.py` to check the tools report with stand-in programs; it needs no media, Blender, model or network.
+
+Run `uv run scripts/tests/finish_picture.py`, `finish_sound.py` and `finish_gaps.py` to check the finish readings on kept frames (a flat card, the same card under grain, a lit frame), on a mix that cancels in mono and on two films' kept readings; they need no video, and `finish_sound.py` needs ffmpeg.
+
+Run `uv run scripts/tests/finish_compare.py A B` with two measured evidence folders, media still inside, to check compare's Finish table, gap sentences and pair sheets; its docstring names the pair of films its numbers were typed from.
