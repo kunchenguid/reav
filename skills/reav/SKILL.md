@@ -18,7 +18,7 @@ Every reading answers two questions for any form.
 
 ## Get oriented
 
-Install with `npx skills add kunchenguid/reav`. Resolve `S` to the absolute `scripts` directory beside this file, `E` to the new evidence directory and `SOURCE` to the URL or local path. Use argument arrays, never evaluate source text as shell code. Scripts use Python 3.11+ through uv with inline dependencies. If uv is missing, run doctor with Python 3.11+. Install uv or media tools only with permission.
+Install with `npx skills add kunchenguid/reav`. Resolve `S` to the absolute `scripts` directory beside this file, `E` to the new evidence directory and `SOURCE` to the URL or local path. Use argument arrays, never evaluate source text as shell code. Scripts use Python 3.11+ through uv with inline dependencies. If `uv` is not found, run doctor with any `python3`: it stops and names uv's official installer for this computer, or the full path of a uv already installed off `PATH`. Install uv or media tools only with permission. After installing uv, run it by the full path the installer printed (usually `~/.local/bin/uv`) until a new shell finds it on `PATH`.
 
 Node 22+ and npx must already be on `PATH`. Run doctor first. If it fails, report its error and stop. Never download or install Node or npx.
 

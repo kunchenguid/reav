@@ -95,7 +95,8 @@ recipe for an original video with the same choices: <video file or YouTube link>
   reav's doctor reports a missing or unsuitable runtime; it never installs Node.
 - [uv](https://docs.astral.sh/uv/) and `ffmpeg`/`ffprobe` on `PATH`. The
   scripts run on Python 3.11 or later through uv and may download their Python
-  dependencies on first use.
+  dependencies on first use. Without uv, doctor stops and names uv's official
+  install command; the agent asks before running it.
 - A browser for the studio. `teardown.md` is the text alternative.
 
 Optional, and only when you ask:
