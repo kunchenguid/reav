@@ -15,6 +15,10 @@ Grain must not buy shading. frame-flat-grain.png is the same frame after film
 grain of 4.2 levels and an H.264 encode, decoded the same way; read as it
 stands it measured 81% shaded, so it must fall in the flat frame's ranges.
 
+A lit frame must read as shaded. frame-lit.png is 0:04.167 of the remade
+film, a strip of film on a light table in a dark room with a shallow focus,
+under the grain the film carries.
+
 Each row of FRAMES is a frame and the range its shaded and flat share must
 fall in. A frame of one colour has one tone: 0 bits, never minus zero.
 """
@@ -36,6 +40,7 @@ from finish import texture
 FRAMES = [
     ("frame-flat.png", (0, 0.15), (0.6, 1)),
     ("frame-flat-grain.png", (0, 0.15), (0.6, 1)),
+    ("frame-lit.png", (0.3, 1), (0, 0.4)),
 ]
 
 for name, shaded, flat in FRAMES:
