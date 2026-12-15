@@ -4,18 +4,18 @@
 # ///
 """The picture measures on kept frames; it needs no video.
 
-A film that passed every timing check fell far short of its reference, and
-its maker asked why; reav now measures finish and names the gap.
+A film can pass every timing check and still fall far short of its
+reference; reav measures finish so it can name that gap (references/finish.md).
 
 A frame of flat drawn cards must read as little shaded and mostly flat.
-frame-flat.png is 0:08.500 of reav's own first launch film, a grey card of
-type on a dark grid, as finish.py decodes it: 320 px wide, area scaled.
+frame-flat.png is a frame of a film made of flat cards drawn in code, a grey
+card of type on a dark grid, as finish.py decodes it: 320 px wide, area scaled.
 
 Grain must not buy shading. frame-flat-grain.png is the same frame after film
 grain of 4.2 levels and an H.264 encode, decoded the same way; read as it
 stands it measured 81% shaded, so it must fall in the flat frame's ranges.
 
-A lit frame must read as shaded. frame-lit.png is 0:04.167 of the remade
+A lit frame must read as shaded. frame-lit.png is 0:04.167 of reav's launch
 film, a strip of film on a light table in a dark room with a shallow focus,
 under the grain the film carries.
 

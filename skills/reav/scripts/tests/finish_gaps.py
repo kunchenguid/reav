@@ -4,8 +4,8 @@
 # ///
 """The finish gap rules on two films' kept readings; it needs no media.
 
-A film that passed every timing check fell far short of its reference, and
-its maker asked why; reav now measures finish and names the gap.
+A film can pass every timing check and still fall far short of its
+reference; reav measures finish so it can name that gap (references/finish.md).
 
 finish-readings.json holds what finish.py measured on that pair. The reference:
 0.336 of the frame shaded, 0.247 of its seconds still, 27 of 30 bands in use,
