@@ -25,12 +25,26 @@
 
 <h3 align="center">Reverse Engineer Any Video</h3>
 
-https://github.com/user-attachments/assets/78cb296b-d190-4ecc-b25a-d626fcbf5f03
-
-<p align="center">
-  <sub>reav's launch film, made from a recipe reav wrote and checked by reav. Turn the sound on.</sub><br />
-  <sub><a href="docs/launch-film/README.md">How it was made</a></sub>
-</p>
+<table>
+  <tr>
+    <td>
+      "/reav look at the apple iphone 18 pro launch video on youtube and make a similar one to announce yourself"<br />
+      <a href="docs/launch-film/README.md">How did it work</a>
+    </td>
+    <td>
+      https://github.com/user-attachments/assets/78cb296b-d190-4ecc-b25a-d626fcbf5f03
+    </td>
+  </tr>
+  <tr>
+    <td>
+      This skill was built in Infinitary during a live coding session.<br />
+      <a href="https://youtu.be/qAfbI1Y8hzk">Watch how it was built on YouTube</a>
+    </td>
+    <td>
+      <a href="https://youtu.be/qAfbI1Y8hzk"><img src="https://i.ytimg.com/vi/qAfbI1Y8hzk/maxresdefault.jpg" alt="Watch the coding session on YouTube" width="240" /></a>
+    </td>
+  </tr>
+</table>
 
 You watch a video that works - a launch film, a music video, a thirty-second
 ad - and you can feel it: the hold before the reveal, the cuts that land on the
