@@ -74,8 +74,11 @@ choices, then checks that plan, and the video you make from it, by measurement.
 ```sh
 # install (global recommended)
 $ npx skills add kunchenguid/reav -g
+```
 
-# in your agent
+Then ask your agent:
+
+```text
 Use reav to read the editing and visual choices in this video and write a
 recipe for an original video with the same choices: <video file or YouTube link>
 ```
