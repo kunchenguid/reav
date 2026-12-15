@@ -1,0 +1,488 @@
+{
+ "title": "40 s launch film for reav's recipe, after a phone launch film's ranked choices",
+ "fps": 24,
+ "width": 1920,
+ "height": 1080,
+ "duration": 40,
+ "tempo_bpm": 180,
+ "beat_offset": 0.0,
+ "loudness_lufs": -16,
+ "beat_sheet": [
+  {
+   "start": 0.0,
+   "end": 6.0,
+   "beat": "hook",
+   "action": "One shot. A landscape fills the frame and drifts; the camera pulls back until it is one frame of a film strip on a glowing light table in a dark room.",
+   "follows": "C2: hold 5 s or more, then pull back to the device (reference hook 0:00-0:10.844)"
+  },
+  {
+   "start": 6.0,
+   "end": 8.0,
+   "beat": "teardown",
+   "action": "The old film cut into its shots and laid flat on pale paper with its sound strip, colour chips, a loupe, a rule and a pencil; then closer.",
+   "follows": "C10: teardown near the start (reference 0:11.5-0:15.9)"
+  },
+  {
+   "start": 8.0,
+   "end": 13.667,
+   "beat": "build",
+   "action": "Thirteen fast details, dark light-table macros against pale paper: a steel rule on the film, a frame under the loupe, the sound strip, pencil on a measured drawing of the cuts.",
+   "follows": "C4b fast span (reference 111.5 changes a minute)"
+  },
+  {
+   "start": 13.667,
+   "end": 14.667,
+   "beat": "burst",
+   "action": "Eight earlier kinds of film notes, one at a time, three frames each, in one locked frame of a dark desk.",
+   "follows": "C5 burst (reference 0:32.533-0:34.117)"
+  },
+  {
+   "start": 14.667,
+   "end": 17.0,
+   "beat": "hold",
+   "action": "The recipe card alone, held with no cut while a soft light sweeps across it.",
+   "follows": "C5 hold (reference 0:34.117-0:35.035)"
+  },
+  {
+   "start": 17.0,
+   "end": 24.333,
+   "beat": "explain",
+   "action": "Two slow shots: the lens travels down the card's lines, then the card lies beside an empty strip that fills with new frames one by one.",
+   "follows": "C4b slow span (reference 29.3 changes a minute)"
+  },
+  {
+   "start": 24.333,
+   "end": 31.333,
+   "beat": "proof",
+   "action": "Two pairs: a new frame under the loupe, then that picture alone in a black card's window; a steel rule against the new film, then the slip of checked rules alone on the dark desk.",
+   "follows": "C22: capture, then the result boxed on black (reference 1:39.8-2:23.3)"
+  },
+  {
+   "start": 31.333,
+   "end": 34.667,
+   "beat": "reassembly",
+   "action": "One shot: three pieces of the new film and its sound strip slide in and lock into one strip on a light table.",
+   "follows": "C10: reassembly near the end (reference 2:34.112-2:48.085)"
+  },
+  {
+   "start": 34.667,
+   "end": 36.667,
+   "beat": "lineup",
+   "action": "The recipe card in four paper stocks in one framing, one per music hit; the fourth rings.",
+   "follows": "C15b: lineup cut on four audio hits (reference 2:48.085-2:50.003)"
+  },
+  {
+   "start": 36.667,
+   "end": 40.0,
+   "beat": "card",
+   "action": "The name on black; the last note dies and the film ends in silence.",
+   "follows": "Design choice after the reference's end card and closing silence"
+  }
+ ],
+ "shots": [
+  {
+   "start": 0.0,
+   "label": "hook: a picture fills the frame, then the pull-back shows it is one frame of film",
+   "setup": "Macro, slow drift for 3.5 s, then a 2.5 s pull-back with a turn; f/11 opening to f/2.8"
+  },
+  {
+   "start": 6.0,
+   "label": "teardown: the old film in pieces, flat on paper",
+   "setup": "Overhead, slow push; soft top light and a low warm key"
+  },
+  {
+   "start": 7.0,
+   "label": "teardown: closer on the pieces",
+   "setup": "Low three-quarter angle, f/2.8, drifting"
+  },
+  {
+   "start": 8.0,
+   "label": "build: steel rule on the old film",
+   "setup": "Light-table macro, f/8, gliding along the rule"
+  },
+  {
+   "start": 8.667,
+   "label": "build: colour chips on paper",
+   "setup": "Low angle on paper, shallow focus"
+  },
+  {
+   "start": 9.0,
+   "label": "build: a frame under the loupe",
+   "setup": "Through the loupe, focus on its image"
+  },
+  {
+   "start": 9.333,
+   "label": "build: the measured drawing",
+   "setup": "Paper, raking key, gliding"
+  },
+  {
+   "start": 10.0,
+   "label": "build: the sound strip",
+   "setup": "Light-table macro"
+  },
+  {
+   "start": 10.333,
+   "label": "build: pencil point on the drawing",
+   "setup": "Paper macro, shallow focus"
+  },
+  {
+   "start": 10.667,
+   "label": "build: perforations",
+   "setup": "Light-table macro, gliding"
+  },
+  {
+   "start": 11.333,
+   "label": "build: rule on paper",
+   "setup": "Paper, low angle"
+  },
+  {
+   "start": 11.667,
+   "label": "build: frame lines",
+   "setup": "Light-table macro"
+  },
+  {
+   "start": 12.0,
+   "label": "build: the drawing's cut marks",
+   "setup": "Paper, gliding"
+  },
+  {
+   "start": 12.667,
+   "label": "build: edge print",
+   "setup": "Light-table macro"
+  },
+  {
+   "start": 13.0,
+   "label": "build: the flat lay again, close",
+   "setup": "Paper, low angle"
+  },
+  {
+   "start": 13.333,
+   "label": "build: the loupe over the table",
+   "setup": "Dark room, loupe in profile"
+  },
+  {
+   "start": 13.667,
+   "label": "burst: earlier notes, version 1",
+   "setup": "Locked overhead frame of a dark desk; one card, three frames"
+  },
+  {
+   "start": 13.792,
+   "label": "burst: earlier notes, version 2",
+   "setup": "Locked overhead frame of a dark desk; one card, three frames"
+  },
+  {
+   "start": 13.917,
+   "label": "burst: earlier notes, version 3",
+   "setup": "Locked overhead frame of a dark desk; one card, three frames"
+  },
+  {
+   "start": 14.042,
+   "label": "burst: earlier notes, version 4",
+   "setup": "Locked overhead frame of a dark desk; one card, three frames"
+  },
+  {
+   "start": 14.167,
+   "label": "burst: earlier notes, version 5",
+   "setup": "Locked overhead frame of a dark desk; one card, three frames"
+  },
+  {
+   "start": 14.292,
+   "label": "burst: earlier notes, version 6",
+   "setup": "Locked overhead frame of a dark desk; one card, three frames"
+  },
+  {
+   "start": 14.417,
+   "label": "burst: earlier notes, version 7",
+   "setup": "Locked overhead frame of a dark desk; one card, three frames"
+  },
+  {
+   "start": 14.542,
+   "label": "burst: earlier notes, version 8",
+   "setup": "Locked overhead frame of a dark desk; one card, three frames"
+  },
+  {
+   "start": 14.667,
+   "label": "hold: the recipe card under a moving light",
+   "setup": "Slow push, a strip light sweeping left to right"
+  },
+  {
+   "start": 17.0,
+   "label": "explain: down the card's lines",
+   "setup": "Macro, f/4, travelling"
+  },
+  {
+   "start": 20.667,
+   "label": "explain: an empty strip fills with new frames",
+   "setup": "Card to light table, one new frame every quarter second"
+  },
+  {
+   "start": 24.333,
+   "label": "proof 1: a new frame under the loupe",
+   "setup": "Push in until the lens fills the frame"
+  },
+  {
+   "start": 26.333,
+   "label": "proof 1: that picture alone in a black card's window",
+   "setup": "Overhead, slow push"
+  },
+  {
+   "start": 27.833,
+   "label": "proof 2: steel rule against the new film",
+   "setup": "Light-table macro, gliding along the rule"
+  },
+  {
+   "start": 29.833,
+   "label": "proof 2: the slip of checked rules, alone on the dark desk",
+   "setup": "Overhead, slow push"
+  },
+  {
+   "start": 31.333,
+   "label": "reassembly: three pieces and the sound strip lock into one film",
+   "setup": "Three-quarter view of a light table, pushing in; parts land at 32.0, 32.667, 33.333 and 34.0 s"
+  },
+  {
+   "start": 34.667,
+   "label": "lineup: cream",
+   "setup": "One framing, mirrored turn on alternate cards"
+  },
+  {
+   "start": 35.0,
+   "label": "lineup: graphite",
+   "setup": "The same framing"
+  },
+  {
+   "start": 35.333,
+   "label": "lineup: sage",
+   "setup": "The same framing"
+  },
+  {
+   "start": 35.667,
+   "label": "lineup: vermilion, held",
+   "setup": "The same framing, held for a second"
+  },
+  {
+   "start": 36.667,
+   "label": "name card into silence",
+   "color": [
+    7,
+    7,
+    8
+   ]
+  }
+ ],
+ "script": {
+  "words_per_minute": 116,
+  "lines": [
+   {
+    "start": 0.7,
+    "end": 2.6,
+    "speaker": "voice",
+    "words": 5,
+    "does": "poses the puzzle",
+    "text": "Some films stay with you."
+   },
+   {
+    "start": 3.1,
+    "end": 5.5,
+    "speaker": "voice",
+    "words": 6,
+    "does": "names the answer",
+    "text": "That is not luck. It's craft."
+   },
+   {
+    "start": 6.15,
+    "end": 7.7,
+    "speaker": "voice",
+    "words": 4,
+    "does": "starts the teardown",
+    "text": "So take one apart."
+   },
+   {
+    "start": 8.1,
+    "end": 9.5,
+    "speaker": "voice",
+    "words": 3,
+    "does": "measure",
+    "text": "Measure every cut."
+   },
+   {
+    "start": 9.7,
+    "end": 10.9,
+    "speaker": "voice",
+    "words": 3,
+    "does": "rhythm",
+    "text": "Find its rhythm."
+   },
+   {
+    "start": 11.0,
+    "end": 11.9,
+    "speaker": "voice",
+    "words": 2,
+    "does": "light",
+    "text": "Its light."
+   },
+   {
+    "start": 12.0,
+    "end": 13.0,
+    "speaker": "voice",
+    "words": 2,
+    "does": "sound",
+    "text": "Its sound."
+   },
+   {
+    "start": 14.9,
+    "end": 16.7,
+    "speaker": "voice",
+    "words": 4,
+    "does": "the turn: keep what matters",
+    "text": "Keep only what matters."
+   },
+   {
+    "start": 17.3,
+    "end": 19.9,
+    "speaker": "voice",
+    "words": 5,
+    "does": "names the recipe",
+    "text": "A recipe. Rules, not shots."
+   },
+   {
+    "start": 20.9,
+    "end": 24.1,
+    "speaker": "voice",
+    "words": 10,
+    "does": "hands it to an agent",
+    "text": "Hand it to an agent, and it makes something new."
+   },
+   {
+    "start": 25.0,
+    "end": 26.6,
+    "speaker": "voice",
+    "words": 5,
+    "does": "the result",
+    "text": "A film of your own."
+   },
+   {
+    "start": 28.1,
+    "end": 30.0,
+    "speaker": "voice",
+    "words": 4,
+    "does": "the check",
+    "text": "Checked against every rule."
+   },
+   {
+    "start": 31.6,
+    "end": 34.3,
+    "speaker": "voice",
+    "words": 6,
+    "does": "the line to remember",
+    "text": "Read the craft. Make your own."
+   }
+  ]
+ },
+ "text_cards": [
+  {
+   "start": 36.666667,
+   "end": 40.0,
+   "text": "reav. npx skills add kunchenguid/reav"
+  }
+ ],
+ "silences": [
+  {
+   "start": 37.9,
+   "end": 40.0
+  }
+ ],
+ "sound_plan": [
+  "Voice: thirteen short lines, one thought each, clear of every hit",
+  "Music: a held pad under the hook; a 180 BPM pulse from the first cut; half-time and warm under the explanation; a rising build into the lineup",
+  "Effects: a shutter click on each of the eight burst changes, a soft impact on the hold, a soft shutter on each cut to a result, a click as each part locks, four rising hits on the lineup cuts",
+  "A last note on the name card, gone by 37.9 s, then true silence"
+ ],
+ "claims": {
+  "cut_tolerance_frames": 2,
+  "asl_tolerance_pct": 10,
+  "loudness_tolerance_lu": 1,
+  "hook_window_s": 5,
+  "tempo": false
+ },
+ "rules": [
+  {
+   "choice": "C2",
+   "kind": "count",
+   "in": "hook",
+   "at_most": 0
+  },
+  {
+   "choice": "C5",
+   "kind": "count",
+   "in": "burst",
+   "at_least": 8
+  },
+  {
+   "choice": "C5",
+   "kind": "count",
+   "in": "hold",
+   "at_most": 0
+  },
+  {
+   "choice": "C4b",
+   "kind": "ratio",
+   "of": "build",
+   "to": "explain",
+   "at_least": 3
+  },
+  {
+   "choice": "C15b",
+   "kind": "sync",
+   "in": "lineup",
+   "frames": 2,
+   "at_least": 4
+  },
+  {
+   "choice": "C15b",
+   "kind": "silence",
+   "in": "card",
+   "at_least_s": 2
+  },
+  {
+   "choice": "C22",
+   "kind": "look",
+   "look": "Open a frame from each proof pair: the film under the loupe, then that picture alone in black; the rule against the film, then the slip of checked rules alone on the dark desk."
+  },
+  {
+   "choice": "C10",
+   "kind": "look",
+   "look": "Open a frame from the teardown and one from the reassembly: the old film in pieces, then the new pieces locked into one strip."
+  }
+ ],
+ "reference_spans": {
+  "hook": [
+   0,
+   10.844
+  ],
+  "build": [
+   15.974,
+   36.954
+  ],
+  "burst": [
+   32.533,
+   34.117
+  ],
+  "hold": [
+   34.117,
+   35.035
+  ],
+  "explain": [
+   36.954,
+   55.389
+  ],
+  "lineup": [
+   168.085,
+   170.003
+  ],
+  "card": [
+   170.003,
+   177.401
+  ]
+ }
+}

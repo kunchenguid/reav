@@ -1,0 +1,37 @@
+{
+  "fps": 24, "duration": 40.0, "tempo_bpm": 180, "beat_s": 0.333333, "loudness_lufs": -16,
+  "note": "All times in seconds on a 24 fps clock; one beat is 8 frames. Cuts are hard cuts.",
+  "beats": [
+    {"beat": "hook", "start": 0.0, "end": 6.0, "picture": "One shot. A full-frame landscape picture drifts for 3.5 s, then the camera pulls back (3.5 to 6.0 s) and it turns out to be one frame of a film strip on a glowing light table in a dark room.", "feel": "Quiet, spacious, a held breath; the pull-back gathers into the cut at 6.0."},
+    {"beat": "teardown", "start": 6.0, "end": 8.0, "picture": "Overhead flat lay on pale paper: the old film cut into its shots, its sound strip, colour chips, a loupe, a steel rule, a pencil. Cut at 7.0 to a closer, lower view.", "feel": "The pulse starts on the cut at 6.0. Dry, precise."},
+    {"beat": "build", "start": 8.0, "end": 13.667, "picture": "Thirteen fast macro shots, dark light-table details against pale paper: a steel rule on the film, a frame under the loupe, the sound strip, a pencil on a measured drawing of the cuts.", "feel": "Driving and exact, like a mechanism; energy climbs to the burst."},
+    {"beat": "burst", "start": 13.667, "end": 14.667, "picture": "Eight earlier kinds of notes flash past in one locked frame, 3 frames (0.125 s) each.", "feel": "Music thins to a rising sweep; one dry mechanical shutter click on each of the eight changes."},
+    {"beat": "hold", "start": 14.667, "end": 17.0, "picture": "The recipe card, held still for 2.3 s while a soft light sweeps across it.", "feel": "A deep, soft impact on 14.667, then one warm sustained chord with air around it. The calmest point so far."},
+    {"beat": "explain", "start": 17.0, "end": 24.333, "picture": "Two slow shots (cut at 20.667): the camera travels down the card's lines, then the card sits beside an empty strip that fills with new frames.", "feel": "Half-time, warm, unhurried; a simple motif."},
+    {"beat": "proof", "start": 24.333, "end": 31.333, "picture": "Two pairs: a new frame under the loupe (2 s), then that picture alone in a black card's window (1.5 s); a steel rule against the new film (2 s), then the slip of checked rules alone on the dark desk (1.5 s). Cuts at 26.333, 27.833, 29.833.", "feel": "The pulse returns at medium energy; a soft shutter on each cut to a result (26.333 and 29.833)."},
+    {"beat": "reassembly", "start": 31.333, "end": 34.667, "picture": "One shot: three pieces of the new film and its sound strip slide in and lock into one strip on a light table. Parts lock at 32.0, 32.667, 33.333 and 34.0.", "feel": "A rising build with a small click as each part locks; lands on the lineup."},
+    {"beat": "lineup", "start": 34.667, "end": 36.667, "picture": "The recipe card in four paper stocks in one framing, one per hit: cuts at 34.667, 35.0, 35.333, 35.667; the fourth holds to 36.667.", "feel": "Four clear, strong hits, one exactly on each cut, each a step higher or brighter than the last; the fourth rings."},
+    {"beat": "card", "start": 36.667, "end": 40.0, "picture": "The name on black.", "feel": "One last soft note on 36.667 whose tail is gone by 37.9; from 37.9 to 40.0 the file is digital silence (all samples exactly zero)."}
+  ],
+  "cuts": [6.0, 7.0, 8.0, 8.667, 9.0, 9.333, 10.0, 10.333, 10.667, 11.333, 11.667, 12.0, 12.667, 13.0, 13.333, 13.667, 13.792, 13.917, 14.042, 14.167, 14.292, 14.417, 14.542, 14.667, 17.0, 20.667, 24.333, 26.333, 27.833, 29.833, 31.333, 34.667, 35.0, 35.333, 35.667, 36.667],
+  "hits": {"lineup": [34.667, 35.0, 35.333, 35.667], "impact": [14.667], "shutter_clicks": [13.667, 13.792, 13.917, 14.042, 14.167, 14.292, 14.417, 14.542], "soft_shutter": [26.333, 29.833], "locks": [32.0, 32.667, 33.333, 34.0], "last_note": [36.667]},
+  "silence": {"start": 37.9, "end": 40.0},
+  "narration": {
+    "target_words_per_minute": 116,
+    "lines": [
+      {"start": 0.7, "latest_end": 2.6, "text": "Some films stay with you."},
+      {"start": 3.1, "latest_end": 5.5, "text": "That is not luck. It's craft."},
+      {"start": 6.15, "latest_end": 7.7, "text": "So take one apart."},
+      {"start": 8.1, "latest_end": 9.5, "text": "Measure every cut."},
+      {"start": 9.7, "latest_end": 10.9, "text": "Find its rhythm."},
+      {"start": 11.0, "latest_end": 11.9, "text": "Its light."},
+      {"start": 12.0, "latest_end": 13.0, "text": "Its sound."},
+      {"start": 14.9, "latest_end": 16.7, "text": "Keep only what matters."},
+      {"start": 17.3, "latest_end": 19.9, "text": "A recipe. Rules, not shots."},
+      {"start": 20.9, "latest_end": 24.1, "text": "Hand it to an agent, and it makes something new."},
+      {"start": 25.0, "latest_end": 26.6, "text": "A film of your own."},
+      {"start": 28.1, "latest_end": 30.0, "text": "Checked against every rule."},
+      {"start": 31.6, "latest_end": 34.3, "text": "Read the craft. Make your own."}
+    ]
+  }
+}
