@@ -131,6 +131,8 @@ def content(root, duration, sheets):
                 "closer",
                 "rechecks",
                 "mine",
+                "compare",
+                "review",
             ],
             "board." + key,
             "unexpected field",
@@ -170,6 +172,8 @@ def content(root, duration, sheets):
     for i, c in enumerate(timed(b.get("closer"), "closer", duration, "src caption")):
         picture(root, c["src"], f"closer[{i}].src")
     recipe(b, choices)
+    compared(b)
+    reviewed(b)
     if "mine" in b:
         m = b["mine"]
         fields(m, "mine", "subject")
@@ -223,6 +227,9 @@ def content(root, duration, sheets):
 ROLES = ["scene", "stills", "motion", "voice", "music", "type", "edit"]
 LAYERS = ["voice", "music", "effects"]
 TOOLS = ["local", "cloud"]
+TO_WORDS = ["literal", "metaphorical", "counterpoint", "unrelated", "none"]
+DELIVERY = ["continuous", "separated", "mixed", "none"]
+REVIEW = ["holds", "gaps", "not reviewed"]
 LONGEST = 3600
 # A clock reading such as 0:32 or 1:02.5 names one moment of one video; a rule
 # must hold for another subject at another length, so it may not carry one.
@@ -271,6 +278,18 @@ def production(r, beats, roles):
         for j, beat in enumerate(array(row.get("beats"), label + ".beats", 1)):
             require(beat in beats, f"{label}.beats[{j}]", "expected a beat_sheet beat")
         require(row["role"] in roles, label + ".role", "expected a toolbox role")
+        if "to_words" in row:
+            require(
+                row["to_words"] in TO_WORDS,
+                label + ".to_words",
+                "expected " + ", ".join(TO_WORDS),
+            )
+        if "offset" in row:
+            text(row["offset"], label + ".offset")
+        if "enter" in row:
+            text(row["enter"], label + ".enter")
+        if "leave" in row:
+            text(row["leave"], label + ".leave")
         classes.append(row["class"])
         shown.extend(row["beats"])
     require(
@@ -290,6 +309,16 @@ def production(r, beats, roles):
             label + ".role",
             "expected a toolbox role, or none for a layer the new video leaves out",
         )
+        if "enter" in row:
+            text(row["enter"], label + ".enter")
+        if "leave" in row:
+            text(row["leave"], label + ".leave")
+        if "delivery" in row:
+            require(
+                row["delivery"] in DELIVERY,
+                label + ".delivery",
+                "expected " + ", ".join(DELIVERY),
+            )
         heard.append(layer)
     silent = [k for k in LAYERS if k not in heard]
     require(not silent, "recipe.sound", "no row for " + ", ".join(silent))
@@ -358,6 +387,49 @@ def recipe(b, choices):
             "expected a positive whole number",
         )
         require(row["role"] in roles, label + ".role", "expected a toolbox role")
+
+
+def compared(b):
+    """Compare.py findings the agent copied into the board after measuring the made video."""
+    if "compare" not in b:
+        return
+    c = b["compare"]
+    fields(c, "compare", "note")
+    for key in c:
+        require(
+            key in ["folder", "gaps", "pairs", "note"],
+            "compare." + key,
+            "unexpected field",
+        )
+    if "folder" in c:
+        text(c["folder"], "compare.folder")
+    if "gaps" in c:
+        for i, g in enumerate(array(c["gaps"], "compare.gaps")):
+            text(g, f"compare.gaps[{i}]")
+    if "pairs" in c:
+        for i, name in enumerate(array(c["pairs"], "compare.pairs")):
+            text(name, f"compare.pairs[{i}]")
+
+
+def reviewed(b):
+    """Viewer-review of the made film against the extracted choices, lens by lens."""
+    if "review" not in b:
+        return
+    r = b["review"]
+    fields(r, "review", "verdict")
+    require(r["verdict"] in REVIEW, "review.verdict", "expected " + ", ".join(REVIEW))
+    for key in r:
+        require(key in ["verdict", "findings"], "review." + key, "unexpected field")
+    for i, row in enumerate(array(r.get("findings"), "review.findings")):
+        label = f"review.findings[{i}]"
+        fields(row, label, "lens note")
+        require(
+            isinstance(row.get("holds"), bool),
+            label + ".holds",
+            "expected true or false",
+        )
+        if "checked" in row:
+            text(row["checked"], label + ".checked")
 
 
 ROW_KINDS = ["ratio", "count", "sync", "silence", "look"]
@@ -436,9 +508,9 @@ def checks(root, carried=None):
         for j, c in enumerate(array(run.get("claims"), label + ".claims", 1)):
             fields(c, f"{label}.claims[{j}]", "claim detail")
             require(
-                isinstance(c.get("pass"), bool),
+                c.get("pass") is None or isinstance(c.get("pass"), bool),
                 f"{label}.claims[{j}].pass",
-                "expected true or false",
+                "expected true or false, or null for a detector limit",
             )
         run["current"] = current
     return sorted(runs, key=lambda run: not run["current"])
@@ -746,6 +818,14 @@ def markdown(d):
                 "- Ours: " + md(row["ours"]),
                 "- Finish: " + md(row["finish"]),
                 "- Role: " + md(row["role"]),
+                *(
+                    ["- Picture to words: " + md(row["to_words"])]
+                    if "to_words" in row
+                    else []
+                ),
+                *(["- Offset: " + md(row["offset"])] if "offset" in row else []),
+                *(["- Enter: " + md(row["enter"])] if "enter" in row else []),
+                *(["- Leave: " + md(row["leave"])] if "leave" in row else []),
                 gap(row),
                 "",
             ]
@@ -759,6 +839,13 @@ def markdown(d):
                 "- Reference: " + md(row["reference"]),
                 "- Ours: " + md(row["ours"]),
                 "- Role: " + md(row["role"]),
+                *(["- Enter: " + md(row["enter"])] if "enter" in row else []),
+                *(["- Leave: " + md(row["leave"])] if "leave" in row else []),
+                *(
+                    ["- Delivery: " + md(row["delivery"])]
+                    if "delivery" in row
+                    else []
+                ),
                 gap(row),
                 "",
             ]
@@ -812,10 +899,43 @@ def markdown(d):
                 )
                 out.extend(["", "The edit against its own plan:", ""])
             out.extend(
-                f"- {'PASS' if c['pass'] else 'FAIL'} {md(c['claim'])}: {md(c['detail'])}"
+                f"- LOOK {md(c['claim'])}: {md(c['detail'])}"
+                if c["pass"] is None
+                else f"- {'PASS' if c['pass'] else 'FAIL'} {md(c['claim'])}: {md(c['detail'])}"
                 for c in run["claims"]
             )
             out.extend(["", md(run["scope"]), ""])
+    if d.get("compare"):
+        heading("Compare")
+        c = d["compare"]
+        if c.get("folder"):
+            out.append("Measured in " + md(c["folder"]) + ".")
+            out.append("")
+        if c.get("gaps"):
+            out.extend("- " + md(g) for g in c["gaps"])
+        else:
+            out.append("- No finish gap named.")
+        out.extend(["", md(c["note"]), ""])
+        if c.get("pairs"):
+            out.extend("- " + md(p) for p in c["pairs"])
+    if d.get("review"):
+        heading("Viewer review")
+        r = d["review"]
+        out.extend(
+            [
+                "Verdict: " + md(r["verdict"]) + ".",
+                "",
+            ]
+        )
+        for row in r.get("findings") or []:
+            mark = "holds" if row["holds"] else "falls short"
+            extra = f" ({md(row['checked'])})" if row.get("checked") else ""
+            out.append(
+                f"- {md(row['lens'])} · {mark}: {md(row['note'])}{extra}"
+            )
+        if not r.get("findings"):
+            out.append("- No findings recorded.")
+        out.append("")
     if "mine" in d:
         m = d["mine"]
         heading("My version")

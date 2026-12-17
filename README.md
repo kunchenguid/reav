@@ -190,12 +190,16 @@ speech recogniser already installed, without asking.
 A recipe gives, for each ranked choice, a rule on the new video's own beats -
 such as at least three times as many cuts a minute while building as while
 explaining - so a video of another length can pass. It then lists the look,
-one row per kind of picture, and the sound, one row each for voice, music and
-effects, a toolbox of tool roles and a build order. `verify.py` checks each
-rule on the reference first, then on the animatic or your cut, and each
-declared claim such as cut times within two frames and loudness within 1 LU.
-Choices of picture are listed to look at, never passed, and a pass covers only
-those rules and claims.
+one row per kind of picture (including how the picture sits against the words
+and how it enters and leaves), and the sound, one row each for voice, music
+and effects (including how each layer enters and leaves), a toolbox of tool
+roles and a build order.
+`verify.py` checks each rule on the reference first, then on the animatic or
+your cut, and each declared claim such as cut times within two frames and
+loudness within 1 LU. Choices of picture, and joins the detector can miss,
+are listed to look at, never passed, and a pass covers only those rules and
+claims. After verify and compare, a viewer-review checks the made film against
+the extracted choices, lens by lens.
 
 ### Optional hosted listening
 
@@ -227,7 +231,11 @@ cleanup.
   file instead. Playlists and live streams are out of scope.
 - Shot sheets and overviews sample the source; unsampled intervals have not
   been watched. Cut detection can miss edits or mistake effects for cuts, and a
-  long detected shot may hide transitions.
+  long detected shot may hide transitions. A short blend between similar
+  pictures can still read as one shot; confirm with a window look. A
+  highlight, glint or object that steps to a new position or brightness and
+  then holds for about 3 frames inside a locked shot can split into false
+  cuts; confirm suspicious rapid cuts in a locked shot with a window look.
 - Tempo and beat grids are estimates and can land at half or double tempo.
   Captions, transcription and OCR can be wrong or incomplete; motion estimates
   do not identify a camera rig.

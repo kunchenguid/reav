@@ -65,7 +65,9 @@ ADD = {
 }
 # A route that is here but carries a condition the plan must respect.
 CAUTIONS = {
-    "say": "A voice that ships with the operating system is often licensed for personal use only; read its licence before publishing a video that uses it.",
+    "say": "A voice that ships with the operating system is often licensed for personal use only; read its licence before publishing a video that uses it. Many system voices also cannot sound finished; name that as a gap before making.",
+    "espeak": "A local formant TTS cannot sound finished. Name it as a gap before making, not after.",
+    "espeak-ng": "A local formant TTS cannot sound finished. Name it as a gap before making, not after.",
 }
 # Blender is often installed as an app, not on PATH.
 APPS = {"blender": ["/Applications/Blender.app/Contents/MacOS/Blender"]}

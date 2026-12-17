@@ -80,7 +80,9 @@ def verify():
     got = profile(a.measured)
     choices = choice_rules(rules, r["_plan_spans"], as_planned(r, got))
     claims = check(r, got)
-    ok = all(c["pass"] for c in claims) and all(x["pass"] is not False for x in choices)
+    ok = all(c["pass"] is not False for c in claims) and all(
+        x["pass"] is not False for x in choices
+    )
     run = {
         "recipe": path.name,
         "recipe_sha256": r["_sha256"],

@@ -13,7 +13,7 @@ What the viewer reads on screen, where, when and for how long.
 - Separate burned-in lettering, text in the scene, interface elements and separate caption tracks. Use a native crop (`look.py frame --crop`) to verify words and contrast.
 - Measure position relative to frame edges, cap height as a fraction of display height, alignment and line breaks. Compare two appearances: which anchor, size or weight stays fixed?
 - For moving text, use a strip or window to split entrance, readable dwell and exit. Estimate reading load from verified words divided by unobstructed dwell, not total animation duration.
-- Test whether type repeats narration, supplies missing evidence or changes the meaning. Check the busiest background and a narrow view.
+- Test whether type repeats narration, supplies missing evidence or changes the meaning. Check the busiest background and a narrow view. Time the key word on screen against the same word in the voice, in frames, from a `window`. Put that offset on the look row with the picture-to-words relation.
 - Translate to an original type scale, contrast treatment, safe margins and timing cue.
 
 ## Devices to look for

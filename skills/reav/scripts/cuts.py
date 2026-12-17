@@ -3,7 +3,10 @@
 Ported from the vre 1.1.0 helper (detect_cuts_ffmpeg, video_pass, tiny_gray,
 find_transitions, build_shots), which was tuned on six kinds of video. The
 pixel arithmetic is vectorised; every threshold and test order is the helper's,
-plus one added pass, the scored jump.
+plus one added pass, the scored jump. A highlight, glint or object that
+steps to a new position or brightness and then holds for about 3 frames
+inside a locked shot can split into false cuts; confirm suspicious rapid
+cuts in a locked shot with a window look.
 """
 
 import re
@@ -29,7 +32,7 @@ PASSES = {
     "change spike": {
         "detector": "reav",
         "finds": "cut",
-        "limits": "An isolated jump in mean frame change on 64x36 grey frames (at least 8/255, 3x the three frames before, 1.5x the three after). Finds cuts the scene score under-rates; a sudden move, flash or something covering the lens can also trigger it.",
+        "limits": "An isolated jump in mean frame change on 64x36 grey frames (at least 8/255, 3x the frames before, 1.5x the frames after). The first pass looks three frames either side; a second pass uses one or two, so a locked-frame burst about three frames apart is not hidden by the next cut, and only when neighbouring frames are quiet relative to the spike, the picture after it is a different picture, and that new picture lasts. Grain on a still is not a hold failure. A highlight, glint or object that steps to a new position or brightness and then holds for about 3 frames inside a locked shot can split into false cuts; confirm suspicious rapid cuts in a locked shot with a window look.",
     },
     "scored jump": {
         "detector": "reav",
@@ -44,7 +47,7 @@ PASSES = {
     "blend test": {
         "detector": "reav",
         "finds": "dissolve",
-        "limits": "A frame that matches the average of the frames 0.25, 0.5 or 1 s either side, with no single jump explaining the change. Dark ends are skipped; time is the middle of the blend.",
+        "limits": "A frame that matches the average of the frames 0.1, 0.25, 0.5 or 1 s either side, skipping 2 frames either side: over 5 frames a pan, a push or a light ramp also matches. A remaining window under 0.25 s, or a longer window whose ends are not strongly different pictures, also needs a hold on both sides of the blend. Dark ends are skipped; time is the middle of the blend. A short blend between similar pictures can still read as one shot; confirm with a window look.",
     },
     "held-to-held change": {
         "detector": "reav",
@@ -174,6 +177,51 @@ def find_transitions(G, times, fps, scores, jump=JUMP):
                 after = max(c[i + 1 : i + 4] + [0.5])
                 if c[i] >= 1.5 * before and c[i] >= 1.5 * after:
                     hard[i] = scores[i]
+
+    def z(i):
+        g = G[i].astype(float)
+        sd = g.std() or 1.0
+        return (g - g.mean()) / sd
+
+    def zd(i, j):
+        return float(np.abs(z(i) - z(j)).mean())
+
+    def same_picture(i, j):
+        # A re-light of one locked shot stays highly correlated after
+        # z-score (~0.92) with a small z-distance (~0.24). Similar
+        # drawings on a shared background sit lower (~0.78–0.88, zd
+        # ~0.35): not the same picture.
+        za, zb = z(i).ravel(), z(j).ravel()
+        d = zd(i, j)
+        if za.std() < 1e-9 or zb.std() < 1e-9:
+            return d < 0.12
+        r = float(np.corrcoef(za, zb)[0, 1])
+        if r != r:  # NaN: a flat against a flat
+            return d < 0.12
+        return r >= 0.9 and d < 0.3
+
+    # Isolated-spike windows look three frames either side, so a cut three
+    # frames later counts as this cut's "after" and hides a locked-frame burst.
+    # Neighbours may be grain (~1/255), so compare them to the spike, not to a
+    # fixed 0.5: a 3-frame encode of a real cut is ~0.03 of the spike, a glint
+    # is ~0.2–0.5. A light step in a locked shot can sit near 0.05–0.06, so
+    # also require a different picture that lasts (not a re-light of a
+    # locked shot, not a one-frame glint). Similar drawings on a shared
+    # background are still a cut.
+    for i in range(1, n - 1):
+        if i in hard:
+            continue
+        if c[i] < 8 or max(c[i - 1], c[i + 1]) >= 0.2 * c[i]:
+            continue
+        before = max(c[max(1, i - 2) : i] + [0.5])
+        after = max(c[i + 1 : i + 3] + [0.5])
+        if c[i] < 3 * before or c[i] < 1.5 * after:
+            continue
+        if zd(i + 1, i - 1) < 0.12 or same_picture(i - 1, i + 1):
+            continue
+        if not same_picture(i, i + 1):
+            continue
+        hard[i] = None
     runs = []
     i = 0
     while i < n:
@@ -214,31 +262,38 @@ def find_transitions(G, times, fps, scores, jump=JUMP):
             )
             bounds[h] = (s, "cut", 0, name)
 
-    def z(i):
-        g = G[i].astype(float)
-        sd = g.std() or 1.0
-        return (g - g.mean()) / sd
-
     taken = np.zeros(n + 1, int)
     taken[1:] = np.cumsum([i in bounds for i in range(n)])
     cand = []
+    quarter = max(2, round(fps * 0.25))
     for k in sorted(
-        {max(2, round(fps * 0.25)), max(3, round(fps * 0.5)), max(4, round(fps * 1.0))}
+        {
+            max(2, round(fps * 0.1)),
+            quarter,
+            max(3, round(fps * 0.5)),
+            max(4, round(fps * 1.0)),
+        }
     ):
-        if n - k <= k:
+        # k=2 (2 frames either side) is 5 frames at 24 fps. A slow move or
+        # ramp matches the average over that span; drop it. 3-frame and
+        # 5-frame distinct-picture dissolves still match the 0.25 s window.
+        if k == 2 or n - k <= k:
             continue
         idx = np.arange(k, n - k)
         dab = mad(G[2 * k :], G[: n - 2 * k])
         widest = np.lib.stride_tricks.sliding_window_view(cons[1:], 2 * k).max(1)[
             : len(idx)
         ]
+        # Short windows catch a blend under 0.25 s; similar pictures sit below
+        # the 20/255 bar the longer windows need.
+        short = k < quarter
         keep = (
             ~near_flat[idx]
             & ~flat[idx - k]
             & ~flat[idx + k]
             & (means[idx - k] >= 30)
             & (means[idx + k] >= 30)
-            & (dab >= 20)
+            & (dab >= (10 if short else 20))
             & (taken[idx + k + 1] - taken[idx - k] == 0)
             & ~(widest > 0.5 * dab)
         )
@@ -247,8 +302,19 @@ def find_transitions(G, times, fps, scores, jump=JUMP):
             err = float(np.abs(M - (A + B) / 2).mean())
             zd = float(np.abs(z(i - k) - z(i + k)).mean())
             if err < 0.25 * d:
-                if zd < 0.45:
-                    continue  # same picture at another brightness: a fade within the shot
+                # Skip a pure brightness change (zd ~ 0). Strongly different
+                # pictures (zd >= 0.45) on a long window are a dissolve even
+                # with motion; everything else needs a hold on both sides so a
+                # pan, a push or a ramp is not a dissolve. 3-frame distinct-
+                # picture mixes sit around zd 0.36 and match the 0.25 s window
+                # once k=2 is dropped.
+                if zd < 0.12:
+                    continue
+                if short or zd < 0.45:
+                    left = max(c[max(1, i - k - 3) : i - k - 1] + [0.5])
+                    right = max(c[i + k + 2 : i + k + 4] + [0.5])
+                    if left >= 1.0 or right >= 1.0:
+                        continue
                 cand.append((i, k, d, err, "dissolve"))
             elif d >= 30 and zd >= 0.6 and i - 2 * k >= 0 and i + 2 * k < n:
                 # Still before, still after, a different picture, but not a blend.

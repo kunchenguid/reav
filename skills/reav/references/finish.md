@@ -36,6 +36,7 @@ For each class, open two or three frames at full size (`look.py frame`) and one 
 - **Lens and depth**: close or wide; what is sharp and how fast the rest falls off; whether the background is a place or a blur.
 - **Surface**: what the materials are and how they take light: gloss, grain, fabric, glass, skin. Flat colour with no surface is a finding too.
 - **Movement**: what moves in a shot that has no cut: the camera (push, slide, orbit, handheld), the subject, the light, or nothing. Whether a move starts and stops gently or is cut mid-move. Whether fast movement blurs.
+- **Enter and leave**: how this class arrives and how it goes: a fade up from black, a hard start, a fade to black, a hard cut. How the film itself opens and closes belongs here and under [edit](lenses/edit.md).
 - **Grade and finish**: contrast, how far the palette is held to a few colours, glow around bright areas, grain, dark corners.
 - **Type**: the class of face, its size against the frame, where it sits, and whether it is laid over the picture or is a thing in the scene.
 
@@ -45,15 +46,16 @@ These are **seen**, with the frames as citations. How it was made is **inferred*
 
 From `summary.md`, the transcript and `query.py audio`:
 
-- **Voice**: is there one, how many speakers, words a minute (measured), where it pauses, and whether it carries the argument or decorates it.
-- **Music**: when it enters and leaves, tempo (measured, with the half and double time caveat), where it swells or drops (the loudness curve), and how it sits against the voice (does the level dip under speech).
-- **Effects**: onsets that land on cuts and on movements (measured in `window` files), and true silences.
+- **Voice**: is there one, how many speakers, words a minute (measured), where it pauses, whether it is one continuous read or separated lines, the register, and whether it carries the argument or decorates it. How it enters and leaves.
+- **Music**: when it enters and leaves (a decay, a hard cut to silence, a bridge), tempo (measured, with the half and double time caveat), where it swells or drops (the loudness curve), and how it sits against the voice (does the level dip under speech).
+- **Effects**: onsets that land on cuts and on movements (measured in `window` files), true silences, and how they enter and leave with the picture.
+- **Picture against words**: for each picture class with speech or type, whether the picture is literal, metaphorical, counterpoint or unrelated to the words, and the offset of the key image from the key word. See [writing](lenses/writing.md).
 
 Local measurement hears levels, onsets and spectrum, not instruments or mood. Without hosted listening, write **sound character unknown** for those, and still state the layers the numbers show: a voice in the transcript, a full or thin spectrum, a wide or narrow image.
 
 ## File what you find
 
-Finish findings are ordinary claims under the six lenses: light, surface and grade under **colour and light**; lens, depth and movement under **camera and staging**; the layers and the mix under **sound and music**; type under **type and graphics**. There is no seventh lens.
+Finish findings are ordinary claims under the six lenses: light, surface and grade under **colour and light**; lens, depth and movement under **camera and staging**; the layers, the mix, enter and leave, and voice delivery under **sound and music**; type under **type and graphics**; picture-to-words under **writing and structure**; footage reuse, and how the picture and the film enter and leave, under **edit rhythm**. There is no seventh lens.
 
 - Write at least one finish claim for each picture class that fills a tenth of the running time or more, and one for the sound mix.
 - Apply the slide-deck test to every ranked choice: **if each shot were replaced by a flat card with its label, would the effect survive?** If it would not, the finish is doing the work, and a finish claim belongs among the ranked choices or beside the one it supports.

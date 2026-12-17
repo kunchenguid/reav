@@ -34,6 +34,8 @@
 
 **Mind the voice's licence.** The voices that ship with an operating system are often licensed for personal use only. For a video that will be published, use a speech model whose licence allows it, and name the model and its licence in the report.
 
+**Name an unfinished voice before making.** A local OS formant TTS (`espeak`, `espeak-ng`, and the like) cannot sound finished. Put that on the voice row's `gap` and tell the person **before** making, with the route that would close it. Do not discover it after verify.
+
 ## When the route cannot reach
 
-Say so before making, in the row's `gap` and to the person, with the route that would close it. After making, `compare.py` names each finish gap against the reference; report those sentences as they are. A film that passes every rule and shows a finish gap has not carried the reference.
+Say so before making, in the row's `gap` and to the person, with the route that would close it. After making, `compare.py` names each finish gap against the reference; report those sentences as they are. A film that passes every rule and shows a finish gap has not carried the reference. A film that passes every rule but fails the viewer-review in [the skill](../SKILL.md#make-it-when-asked) is not done.

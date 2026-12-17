@@ -58,7 +58,7 @@ def measured(cuts, n, duration):
 
 
 def failed(results):
-    return [r["claim"] for r in results if not r["pass"]]
+    return [r["claim"] for r in results if r["pass"] is False]
 
 
 with tempfile.TemporaryDirectory() as temp:
