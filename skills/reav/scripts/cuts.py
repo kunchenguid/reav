@@ -29,7 +29,7 @@ PASSES = {
     "change spike": {
         "detector": "reav",
         "finds": "cut",
-        "limits": "An isolated jump in mean frame change on 64x36 grey frames (at least 8/255, 3x the frames before, 1.5x the frames after). The first pass looks three frames either side; a second pass uses one or two, so a locked-frame burst about three frames apart is not hidden by the next cut, and only when both neighbouring frames are held and the picture after the spike is a different picture. A light step or a glint in one shot is not a cut.",
+        "limits": "An isolated jump in mean frame change on 64x36 grey frames (at least 8/255, 3x the frames before, 1.5x the frames after). The first pass looks three frames either side; a second pass uses one or two, so a locked-frame burst about three frames apart is not hidden by the next cut, and only when neighbouring frames are quiet relative to the spike, the picture after it is a different picture, and that new picture lasts. Grain on a still is not a hold failure; a light step or a glint in one shot is not a cut.",
     },
     "scored jump": {
         "detector": "reav",
@@ -180,21 +180,39 @@ def find_transitions(G, times, fps, scores, jump=JUMP):
         sd = g.std() or 1.0
         return (g - g.mean()) / sd
 
+    def zd(i, j):
+        return float(np.abs(z(i) - z(j)).mean())
+
+    def same_picture(i, j):
+        # A global or local re-light of one locked shot stays highly
+        # correlated after z-score; two recap stills do not (~0.45).
+        za, zb = z(i).ravel(), z(j).ravel()
+        if za.std() < 1e-9 or zb.std() < 1e-9:
+            return zd(i, j) < 0.12
+        r = float(np.corrcoef(za, zb)[0, 1])
+        if r != r:  # NaN: a flat against a flat
+            return zd(i, j) < 0.12
+        return r >= 0.75
+
     # Isolated-spike windows look three frames either side, so a cut three
     # frames later counts as this cut's "after" and hides a locked-frame burst.
-    # Keep the ratio on one or two neighbours, and only when both sides of the
-    # spike are held and the picture after it is a different picture: a glint
-    # or a light step in one shot is not a cut.
+    # Neighbours may be grain (~1/255), so compare them to the spike, not to a
+    # fixed 0.5: a 3-frame encode of a real cut is ~0.03 of the spike, a glint
+    # is ~0.2–0.5. A light step in a locked shot can sit near 0.05–0.06, so
+    # also require a different picture that lasts (not a re-light, not a
+    # one-frame glint).
     for i in range(1, n - 1):
         if i in hard:
             continue
-        if c[i] < 8 or c[i - 1] >= 0.5 or c[i + 1] >= 0.5:
+        if c[i] < 8 or max(c[i - 1], c[i + 1]) >= 0.2 * c[i]:
             continue
         before = max(c[max(1, i - 2) : i] + [0.5])
         after = max(c[i + 1 : i + 3] + [0.5])
         if c[i] < 3 * before or c[i] < 1.5 * after:
             continue
-        if float(np.abs(z(i + 1) - z(i - 1)).mean()) < 0.12:
+        if zd(i + 1, i - 1) < 0.12 or same_picture(i - 1, i + 1):
+            continue
+        if not same_picture(i, i + 1):
             continue
         hard[i] = None
     runs = []

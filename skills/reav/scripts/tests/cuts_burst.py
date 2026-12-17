@@ -9,9 +9,10 @@ one shot: the change-spike pass's three-frame window already held the previous
 cut, and similar pictures scored under 0.3. A local-maximum rule without a
 ratio then marked pans, jitter and the steps of a dissolve as cuts.
 
-The detector must find the burst; it must not invent cuts on a pan, jitter,
-an eased move, a push, a light step or a glint; a short distinct-picture
-dissolve is one join, two shots; a fade to black then a cut is a fade.
+The detector must find the burst, including when stills carry grain and
+slight encode jitter; it must not invent cuts on a pan, jitter, an eased
+move, a push, a light step or a glint; a short distinct-picture dissolve
+is one join, two shots; a fade to black then a cut is a fade.
 """
 
 import sys
@@ -73,6 +74,34 @@ for k in range(8):
 kept, shots = run(burst)
 cuts = [round(r["time"] * FPS) for r in kept if r["kind"] == "cut"]
 want = [3, 6, 9, 12, 15, 18, 21]
+assert cuts == want, (cuts, [(r["time"], r["kind"], r["pass"]) for r in kept])
+assert len(shots) == 8, len(shots)
+
+# Same burst with grain of about 1/255 and slight encode-like jitter: the
+# stills are no longer a 0.5 hold, but every cut must still land.
+rng = np.random.default_rng(4)
+noisy = []
+for k in range(8):
+    still = np.full((H, W), 40, np.float32)
+    still[10:26, 4 + k * 6 : 16 + k * 6] = 220
+    for _ in range(3):
+        g = still + rng.normal(0, 1.0, still.shape)
+        dx, dy = rng.uniform(-0.15, 0.15), rng.uniform(-0.15, 0.15)
+        yy, xx = np.indices((H, W), dtype=np.float32)
+        x = np.clip(xx - dx, 0, W - 1)
+        y = np.clip(yy - dy, 0, H - 1)
+        x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
+        x1, y1 = np.minimum(x0 + 1, W - 1), np.minimum(y0 + 1, H - 1)
+        wx, wy = x - x0, y - y0
+        out = (
+            g[y0, x0] * (1 - wx) * (1 - wy)
+            + g[y0, x1] * wx * (1 - wy)
+            + g[y1, x0] * (1 - wx) * wy
+            + g[y1, x1] * wx * wy
+        )
+        noisy.append(pack(np.clip(out, 0, 255)))
+kept, shots = run(noisy)
+cuts = [round(r["time"] * FPS) for r in kept if r["kind"] == "cut"]
 assert cuts == want, (cuts, [(r["time"], r["kind"], r["pass"]) for r in kept])
 assert len(shots) == 8, len(shots)
 
@@ -242,13 +271,16 @@ assert any(r["kind"].startswith("fade") for r in kept), (
 )
 
 # Light stepping every 3 frames in a locked shot is not a burst of cuts.
-# Same picture, brighter: the spike pass's neighbours can look quiet, but
-# the picture after the jump is not a different picture.
-step = grey(40, 160, (8, 12, 18, 28))
+# Same picture, brighter, with grain like an encode: neighbours can look
+# as quiet as a real 3-frame cut, but the composition does not change.
+step = np.full((H, W), 40, np.float32)
+step[8:26, 12:40] = 160
+grain = np.random.default_rng(5)
 light = []
 for k in range(10):
-    level = np.clip(step.astype(int) + k * 10, 0, 255).astype(np.uint8)
-    light.extend([level] * 3)
+    level = np.clip(step + k * 10, 0, 255)
+    for _ in range(3):
+        light.append(pack(level + grain.normal(0, 0.7, step.shape)))
 kept, shots = run(light)
 assert not cuts_of(kept), [(r["time"], r["kind"], r["pass"]) for r in kept]
 assert len(shots) == 1, (len(shots), [(r["time"], r["kind"], r["pass"]) for r in kept])
