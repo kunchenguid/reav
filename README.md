@@ -190,9 +190,10 @@ speech recogniser already installed, without asking.
 A recipe gives, for each ranked choice, a rule on the new video's own beats -
 such as at least three times as many cuts a minute while building as while
 explaining - so a video of another length can pass. It then lists the look,
-one row per kind of picture (including how the picture sits against the words),
-and the sound, one row each for voice, music and effects (including how each
-layer enters and leaves), a toolbox of tool roles and a build order.
+one row per kind of picture (including how the picture sits against the words
+and how it enters and leaves), and the sound, one row each for voice, music
+and effects (including how each layer enters and leaves), a toolbox of tool
+roles and a build order.
 `verify.py` checks each rule on the reference first, then on the animatic or
 your cut, and each declared claim such as cut times within two frames and
 loudness within 1 LU. Choices of picture, and joins the detector can miss,

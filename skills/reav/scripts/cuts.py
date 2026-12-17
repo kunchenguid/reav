@@ -29,7 +29,7 @@ PASSES = {
     "change spike": {
         "detector": "reav",
         "finds": "cut",
-        "limits": "An isolated jump in mean frame change on 64x36 grey frames (at least 8/255, 3x the three frames before, 1.5x the three after), or a jump of 8/255 taller than both neighbouring frames. Finds cuts the scene score under-rates and cuts about three frames apart in a locked frame; a sudden move, flash or something covering the lens can also trigger it.",
+        "limits": "An isolated jump in mean frame change on 64x36 grey frames (at least 8/255, 3x the frames before, 1.5x the frames after). The first pass looks three frames either side; a second pass uses one or two, so a locked-frame burst about three frames apart is not hidden by the next cut. A peak that is only a local maximum is ordinary motion. A sudden move, flash or something covering the lens can also trigger it.",
     },
     "scored jump": {
         "detector": "reav",
@@ -176,10 +176,17 @@ def find_transitions(G, times, fps, scores, jump=JUMP):
                     hard[i] = scores[i]
     # Isolated-spike windows look three frames either side, so a cut three
     # frames later counts as this cut's "after" and hides a locked-frame burst.
+    # Keep the ratio, but only one or two neighbouring frames, so a peak that
+    # is merely a local maximum (a pan, jitter, the steps of a dissolve) is not
+    # a cut.
     for i in range(1, n):
         if i in hard:
             continue
-        if c[i] >= 8 and c[i] > c[i - 1] and (i + 1 >= n or c[i] > c[i + 1]):
+        if c[i] < 8:
+            continue
+        before = max(c[max(1, i - 2) : i] + [0.5])
+        after = max(c[i + 1 : i + 3] + [0.5])
+        if c[i] >= 3 * before and c[i] >= 1.5 * after:
             hard[i] = None
     runs = []
     i = 0

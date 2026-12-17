@@ -11,14 +11,12 @@ from PIL import Image, ImageDraw, ImageFont
 
 from core import ff, register, run, save
 
-# Native 4K PNG frames were too large to keep as evidence; 1920 px on the long
-# edge still lets type and light be read. 0 means keep the decoded size.
-MAX_EDGE = 1920
+# 0 keeps the decoded size. Pass --max-edge to cap; JPEG is a separate flag.
 JPEG_QUALITY = 88
 
 
-def save_frame(image, path, jpeg=False, max_edge=MAX_EDGE):
-    """Write a frame, optionally as JPEG, scaled so the long edge is at most max_edge."""
+def save_frame(image, path, jpeg=False, max_edge=0):
+    """Write a frame, optionally as JPEG. max_edge > 0 caps the long edge."""
     im = image.convert("RGB") if jpeg and image.mode != "RGB" else image
     if max_edge and max(im.size) > max_edge:
         scale = max_edge / max(im.size)
@@ -44,7 +42,7 @@ def extract(
     overview=False,
     shots=None,
     jpeg=False,
-    max_edge=MAX_EDGE,
+    max_edge=0,
 ):
     media = root / f["media"]
     stream = ["-map", f"0:{f['video_index']}"]

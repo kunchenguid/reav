@@ -286,6 +286,10 @@ def production(r, beats, roles):
             )
         if "offset" in row:
             text(row["offset"], label + ".offset")
+        if "enter" in row:
+            text(row["enter"], label + ".enter")
+        if "leave" in row:
+            text(row["leave"], label + ".leave")
         classes.append(row["class"])
         shown.extend(row["beats"])
     require(
@@ -820,6 +824,8 @@ def markdown(d):
                     else []
                 ),
                 *(["- Offset: " + md(row["offset"])] if "offset" in row else []),
+                *(["- Enter: " + md(row["enter"])] if "enter" in row else []),
+                *(["- Leave: " + md(row["leave"])] if "leave" in row else []),
                 gap(row),
                 "",
             ]

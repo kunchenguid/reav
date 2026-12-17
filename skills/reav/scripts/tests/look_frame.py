@@ -2,11 +2,10 @@
 # requires-python = ">=3.11"
 # dependencies = ["pillow>=10.1"]
 # ///
-"""Frame stills are capped and can be JPEG, so 4K PNG evidence stays small.
+"""Frame stills stay native unless --max-edge is passed; --jpeg is optional.
 
-save_frame scales the long edge to 1920 by default and writes JPEG when asked.
-look.py --jpeg on the shipped 3-frame sting writes a .jpg whose long edge is
-at most 1920, and --max-edge 0 keeps PNG.
+save_frame does not cap by default. look.py --jpeg on the shipped 3-frame
+sting writes a .jpg at native size; --max-edge N scales the long edge.
 """
 
 import json
@@ -36,26 +35,28 @@ def call(script, *args):
 huge = Image.new("RGB", (3840, 2160), (20, 40, 80))
 with tempfile.TemporaryDirectory() as temp:
     temp = Path(temp)
-    jpg = temp / "cap.jpg"
-    got = save_frame(huge, jpg, jpeg=True, max_edge=1920)
-    assert got.size == (1920, 1080), got.size
-    assert jpg.stat().st_size < 200_000, jpg.stat().st_size
-    png = temp / "cap.png"
-    got = save_frame(huge, png, jpeg=False, max_edge=1920)
-    assert got.size == (1920, 1080), got.size
     native = temp / "full.png"
-    got = save_frame(huge, native, jpeg=False, max_edge=0)
+    got = save_frame(huge, native)
     assert got.size == (3840, 2160), got.size
+    jpg = temp / "full.jpg"
+    got = save_frame(huge, jpg, jpeg=True)
+    assert got.size == (3840, 2160), got.size
+    cap = temp / "cap.jpg"
+    got = save_frame(huge, cap, jpeg=True, max_edge=1920)
+    assert got.size == (1920, 1080), got.size
+    assert cap.stat().st_size < 200_000, cap.stat().st_size
 
     root = temp / "sting"
     call("fetch", root, "--", here.with_name("sting-3-frames.mp4"))
     call("measure", root)
     jpeg = call("look", root, "frame", "0", "--jpeg")
     assert jpeg["files"][0].endswith(".jpg"), jpeg
-    assert max(jpeg["size"]) <= 1920, jpeg["size"]
+    assert jpeg["size"] == [640, 360], jpeg["size"]
     assert (root / jpeg["files"][0]).is_file()
-    png = call("look", root, "frame", "0", "--max-edge", "0")
+    png = call("look", root, "frame", "0")
     assert png["files"][0].endswith(".png"), png
     assert png["size"] == [640, 360], png["size"]
+    small = call("look", root, "frame", "0", "--max-edge", "320")
+    assert max(small["size"]) == 320, small["size"]
 
 print("look_frame passed")

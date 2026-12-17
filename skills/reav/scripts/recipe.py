@@ -705,29 +705,59 @@ def check(r, got):
     return results
 
 
+BLENDS = {"dissolve", "blend", "fade", "fade-black", "fade-white", "fade-flat"}
+SHORT_BLEND_S = 0.2
+
+
 def detector_limits(r, planned):
-    """Cuts the shot list can miss: a 3-frame burst, a short blend.
+    """Joins the shot list can miss: a 3-frame burst, a blend shorter than 0.2 s.
 
     Listed to look at, never as a pass. The numbers on the other claims can
     still match while the detector hid the join; confirm with a window.
     """
     fps = r["_fps"]
+    out = []
     tight = [
         (a, b)
         for a, b in zip(planned, planned[1:])
         if 1.5 / fps - 1e-9 <= (b - a) <= 4.5 / fps + 1e-9
     ]
-    if not tight:
-        return []
-    a, b = tight[0]
-    return [
-        {
-            "claim": "cut detector",
-            "pass": None,
-            "detail": (
-                "detector limit, confirm with a window look: "
-                f"planned cuts {round((b - a) * fps):g} frames apart at {tc(a)}; "
-                "fixed-framing bursts and short blends can hide these"
-            ),
-        }
-    ]
+    if tight:
+        a, b = tight[0]
+        out.append(
+            {
+                "claim": "cut detector",
+                "pass": None,
+                "detail": (
+                    "detector limit, confirm with a window look: "
+                    f"planned cuts {round((b - a) * fps):g} frames apart at {tc(a)}; "
+                    "fixed-framing bursts and short blends can hide these"
+                ),
+            }
+        )
+    short = []
+    for i, s in enumerate(r.get("shots") or []):
+        if not isinstance(s, dict):
+            continue
+        kind = s.get("transition") or s.get("kind")
+        if kind not in BLENDS:
+            continue
+        span = s.get("transition_s")
+        if not isinstance(span, (int, float)) or isinstance(span, bool):
+            continue
+        if 0 < span <= SHORT_BLEND_S + 1e-9:
+            short.append((r["_starts"][i] if i < len(r["_starts"]) else 0, kind, span))
+    if short:
+        t, kind, span = short[0]
+        out.append(
+            {
+                "claim": "cut detector",
+                "pass": None,
+                "detail": (
+                    "detector limit, confirm with a window look: "
+                    f"planned {kind} {span:g} s at {tc(t)}; "
+                    "short blends can hide these"
+                ),
+            }
+        )
+    return out

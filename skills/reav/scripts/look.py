@@ -24,8 +24,8 @@ def look():
     p.add_argument(
         "--max-edge",
         type=int,
-        default=1920,
-        help="longest edge in pixels for a frame; 0 keeps the native size",
+        default=None,
+        help="longest edge in pixels for a frame; omit to keep the native size",
     )
     a = p.parse_args()
     f = open_folder(a.folder)["facts"]
@@ -33,9 +33,9 @@ def look():
     frame = a.mode == "frame"
     if frame != (a.end is None) or (a.crop and not frame):
         p.error("Supply end for sheet, shots, strip or window only; crop for frame only")
-    if (a.jpeg or a.max_edge != 1920) and not frame:
+    if (a.jpeg or a.max_edge is not None) and not frame:
         p.error("jpeg and max-edge apply to frame only")
-    if a.max_edge < 0:
+    if a.max_edge is not None and a.max_edge < 0:
         p.error("max-edge: expected 0 or a positive pixel count")
     # An end past the last frame means "to the end"; the reply names the range used.
     end = d if frame else min(a.end, d)
@@ -72,7 +72,7 @@ def look():
         a.crop,
         shots=shots,
         jpeg=a.jpeg,
-        max_edge=a.max_edge,
+        max_edge=a.max_edge or 0,
     )
     r.pop("times", None)
     if rows:

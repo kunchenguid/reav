@@ -105,6 +105,8 @@ with tempfile.TemporaryDirectory() as temp:
                 "role": "stills",
                 "to_words": "literal",
                 "offset": "key image on the noun, +0 frames",
+                "enter": "fade up from black",
+                "leave": "hard cut to black",
                 "gap": "none",
             }
         ],
@@ -181,6 +183,8 @@ with tempfile.TemporaryDirectory() as temp:
     sound = part(report, "### Sound to carry\n", "## Toolbox\n")
     assert "- Picture to words: literal" in look, look
     assert "- Offset: key image on the noun, +0 frames" in look, look
+    assert "- Enter: fade up from black" in look, look
+    assert "- Leave: hard cut to black" in look, look
     assert "- Enter: under the first picture" in sound, sound
     assert "- Leave: hard cut to silence" in sound, sound
     assert "- Delivery: none" in sound, sound

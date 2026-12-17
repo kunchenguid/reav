@@ -2,15 +2,15 @@
 # requires-python = ">=3.11"
 # dependencies = ["numpy>=2"]
 # ///
-"""Cut detector on a 3-frame fixed-framing burst and a short cross-dissolve.
+"""Cut detector on a 3-frame burst, short dissolves, and ordinary camera motion.
 
 A recap of eight stills, three frames each, in one locked frame was read as
 one shot: the change-spike pass's three-frame window already held the previous
-cut, and similar pictures scored under 0.3. A four-frame dissolve was read as
-one shot because the blend test's shortest window is a quarter second.
+cut, and similar pictures scored under 0.3. A local-maximum rule without a
+ratio then marked pans, jitter and the steps of a dissolve as cuts.
 
-The detector must find those cuts; a later verify pass that never sees them
-would report a pass.
+The detector must find the burst; it must not invent cuts on a pan, jitter or
+an eased move; and a short distinct-picture dissolve is one join, two shots.
 """
 
 import sys
@@ -34,13 +34,17 @@ def grey(bg, fg=None, box=None):
     return g.reshape(-1)[::2]
 
 
-def run(frames, scores=None):
+def pack(g):
+    return np.asarray(g, np.uint8).reshape(-1)[::2]
+
+
+def run(frames, scores=None, fps=FPS):
     n = len(frames)
     G = np.stack(frames)
-    times = [i / FPS for i in range(n)]
+    times = [i / fps for i in range(n)]
     if scores is None:
         scores = [0.05] * n
-    found = find_transitions(G, times, FPS, scores)
+    found = find_transitions(G, times, fps, scores)
     rows = [
         {
             "time": times[i],
@@ -52,22 +56,25 @@ def run(frames, scores=None):
         }
         for i, (s, kind, span, name) in sorted(found.items())
     ]
-    kept, shots = build_shots(rows, n / FPS, FPS)
+    kept, shots = build_shots(rows, n / fps, fps)
     return kept, shots
+
+
+def cuts_of(kept):
+    return [r for r in kept if r["kind"] == "cut"]
 
 
 # Eight stills, three frames each, one locked frame: the subject jumps, the
 # ground does not. Scene scores stay low, as similar pictures do.
 burst = []
 for k in range(8):
-    burst.extend(
-        [grey(40, 220, (10, 4 + k * 6, 16, 12))] * 3
-    )
+    burst.extend([grey(40, 220, (10, 4 + k * 6, 16, 12))] * 3)
 kept, shots = run(burst)
 cuts = [round(r["time"] * FPS) for r in kept if r["kind"] == "cut"]
 want = [3, 6, 9, 12, 15, 18, 21]
 assert cuts == want, (cuts, [(r["time"], r["kind"], r["pass"]) for r in kept])
 assert len(shots) == 8, len(shots)
+
 
 def blend(a, b, n, hold=12):
     frames = [a] * hold
@@ -81,14 +88,27 @@ def blend(a, b, n, hold=12):
     return frames + [b] * hold
 
 
-# A three-frame cross-dissolve between two holds, shorter than 0.25 s.
-a, b = grey(40, 200, (8, 8, 18, 18)), grey(40, 200, (8, 16, 18, 18))
-kept, shots = run(blend(a, b, 3))
-kinds = [r["kind"] for r in kept]
-assert any(k in ("dissolve", "cut", "wipe-or-move") for k in kinds), (
-    [(r["time"], r["kind"], r["pass"], r["transition_s"]) for r in kept]
-)
-assert len(shots) >= 2, (len(shots), kinds)
+def dissolve_shots(n, fps):
+    a, b = grey(40, 200, (8, 8, 18, 18)), grey(40, 200, (8, 16, 18, 18))
+    kept, shots = run(blend(a, b, n, hold=max(12, round(fps))), fps=fps)
+    assert not cuts_of(kept), (
+        fps,
+        n,
+        [(r["time"], r["kind"], r["pass"]) for r in kept],
+    )
+    assert len(shots) == 2, (fps, n, len(shots), [r["kind"] for r in kept])
+    assert any(r["kind"] == "dissolve" for r in kept), (
+        fps,
+        n,
+        [(r["time"], r["kind"], r["pass"]) for r in kept],
+    )
+
+
+# Distinct-picture dissolves main reads as one join, two shots.
+dissolve_shots(3, 24)
+dissolve_shots(5, 24)
+dissolve_shots(5, 25)  # 0.2 s at 25 fps
+dissolve_shots(6, 30)  # 0.2 s at 30 fps
 
 # A brightness fade of the same picture is not a new shot.
 held = grey(40, 180, (10, 16, 14, 14))
@@ -98,5 +118,70 @@ assert [r["kind"] for r in kept] == [], (
     [(r["time"], r["kind"], r["pass"]) for r in kept]
 )
 assert len(shots) == 1, len(shots)
+
+
+def stripes():
+    g = np.full((H, W), 40, np.uint8)
+    g[:, 0::8] = 220
+    g[:, 1::8] = 220
+    g[:, 2::8] = 220
+    return g
+
+
+def shift(g, dx, dy=0.0):
+    yy, xx = np.indices((H, W), dtype=np.float32)
+    x = (xx - dx) % W
+    y = (yy - dy) % H
+    x0 = np.floor(x).astype(int) % W
+    y0 = np.floor(y).astype(int) % H
+    wx, wy = x - np.floor(x), y - np.floor(y)
+    x1, y1 = (x0 + 1) % W, (y0 + 1) % H
+    a = g[y0, x0].astype(np.float32)
+    b = g[y0, x1].astype(np.float32)
+    c = g[y1, x0].astype(np.float32)
+    d = g[y1, x1].astype(np.float32)
+    out = (
+        a * (1 - wx) * (1 - wy)
+        + b * wx * (1 - wy)
+        + c * (1 - wx) * wy
+        + d * wx * wy
+    )
+    return pack(np.clip(out, 0, 255))
+
+
+base = stripes()
+
+# Slow pan, 0.5 px/frame, 240 frames: motion, not cuts.
+kept, shots = run([shift(base, 0.5 * i) for i in range(240)])
+assert not cuts_of(kept), [(r["time"], r["kind"], r["pass"]) for r in kept]
+assert len(shots) == 1, (len(shots), [r["kind"] for r in kept])
+
+# Integer 1 px/frame pan, 150 frames.
+kept, shots = run([shift(base, float(i)) for i in range(150)])
+assert not cuts_of(kept), [(r["time"], r["kind"], r["pass"]) for r in kept]
+assert len(shots) == 1, len(shots)
+
+# Handheld jitter: every frame moves at least one pixel, sometimes two.
+# A unique picture, not a stripe period, so a roll is not a false dissolve.
+piece = np.full((H, W), 40, np.uint8)
+piece[8:24, 10:28] = 210
+piece[4:14, 36:54] = 80
+piece[20:32, 32:50] = 160
+rng = np.random.default_rng(1)
+x = 0
+jitter = []
+for _ in range(150):
+    x += 1 + int(rng.random() < 0.35)
+    jitter.append(pack(np.roll(piece, x, 1)))
+kept, shots = run(jitter)
+assert not cuts_of(kept), [(r["time"], r["kind"], r["pass"]) for r in kept]
+assert len(shots) == 1, (len(shots), [(r["time"], r["kind"], r["pass"]) for r in kept])
+
+# Eased pan: speed varies, but every frame still moves.
+speed = 1 + np.sin(np.linspace(0, np.pi, 150))
+x = np.cumsum(speed)
+kept, shots = run([pack(np.roll(base, int(round(xi)), 1)) for xi in x])
+assert not cuts_of(kept), [(r["time"], r["kind"], r["pass"]) for r in kept]
+assert len(shots) == 1, (len(shots), [(r["time"], r["kind"], r["pass"]) for r in kept])
 
 print("cuts_burst passed")
