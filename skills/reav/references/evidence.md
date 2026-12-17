@@ -61,7 +61,7 @@ Run `uv run scripts/tests/agent327.py SOURCE` with the link in `scripts/tests/ag
 
 Run `uv run scripts/tests/join.py` to check the TransNetV2 join and shot builder on every small case; it needs no media.
 
-Run `uv run scripts/tests/cuts_burst.py` to check a three-frame locked-frame burst (clean stills and the same stills with grain and slight jitter), short distinct dissolves as one join, that pans, a push, a ramp, a light step and a glint are not cuts, and that a fade to black then a cut is a fade; it needs no media.
+Run `uv run scripts/tests/cuts_burst.py` to check a three-frame locked-frame burst (clean stills, the same stills with grain and slight jitter, and similar line drawings on a shared background), short distinct dissolves as one join, that pans, a push, a ramp, a light step and a glint are not cuts, and that a fade to black then a cut is a fade; it needs no media.
 
 Run `uv run scripts/tests/detector_limits.py` to check that planned cuts three frames apart, and a planned dissolve under 0.2 s, are listed as a detector limit to look at; it needs no media.
 

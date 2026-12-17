@@ -184,23 +184,27 @@ def find_transitions(G, times, fps, scores, jump=JUMP):
         return float(np.abs(z(i) - z(j)).mean())
 
     def same_picture(i, j):
-        # A global or local re-light of one locked shot stays highly
-        # correlated after z-score; two recap stills do not (~0.45).
+        # A re-light of one locked shot stays highly correlated after
+        # z-score (~0.92) with a small z-distance (~0.24). Similar
+        # drawings on a shared background sit lower (~0.78–0.88, zd
+        # ~0.35): not the same picture.
         za, zb = z(i).ravel(), z(j).ravel()
+        d = zd(i, j)
         if za.std() < 1e-9 or zb.std() < 1e-9:
-            return zd(i, j) < 0.12
+            return d < 0.12
         r = float(np.corrcoef(za, zb)[0, 1])
         if r != r:  # NaN: a flat against a flat
-            return zd(i, j) < 0.12
-        return r >= 0.75
+            return d < 0.12
+        return r >= 0.9 and d < 0.3
 
     # Isolated-spike windows look three frames either side, so a cut three
     # frames later counts as this cut's "after" and hides a locked-frame burst.
     # Neighbours may be grain (~1/255), so compare them to the spike, not to a
     # fixed 0.5: a 3-frame encode of a real cut is ~0.03 of the spike, a glint
     # is ~0.2–0.5. A light step in a locked shot can sit near 0.05–0.06, so
-    # also require a different picture that lasts (not a re-light, not a
-    # one-frame glint).
+    # also require a different picture that lasts (not a re-light of a
+    # locked shot, not a one-frame glint). Similar drawings on a shared
+    # background are still a cut.
     for i in range(1, n - 1):
         if i in hard:
             continue

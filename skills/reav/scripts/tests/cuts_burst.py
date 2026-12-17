@@ -10,9 +10,10 @@ cut, and similar pictures scored under 0.3. A local-maximum rule without a
 ratio then marked pans, jitter and the steps of a dissolve as cuts.
 
 The detector must find the burst, including when stills carry grain and
-slight encode jitter; it must not invent cuts on a pan, jitter, an eased
-move, a push, a light step or a glint; a short distinct-picture dissolve
-is one join, two shots; a fade to black then a cut is a fade.
+slight encode jitter, and when similar line drawings share a background;
+it must not invent cuts on a pan, jitter, an eased move, a push, a light
+step or a glint; a short distinct-picture dissolve is one join, two shots;
+a fade to black then a cut is a fade.
 """
 
 import sys
@@ -101,6 +102,33 @@ for k in range(8):
         )
         noisy.append(pack(np.clip(out, 0, 255)))
 kept, shots = run(noisy)
+cuts = [round(r["time"] * FPS) for r in kept if r["kind"] == "cut"]
+assert cuts == want, (cuts, [(r["time"], r["kind"], r["pass"]) for r in kept])
+assert len(shots) == 8, len(shots)
+
+# Similar line drawings on a shared parchment: correlation ~0.78–0.88,
+# high enough that a 0.75 same-picture bar hid the cuts.
+yy, xx = np.indices((H, W))
+parchment = np.full((H, W), 188, np.float32)
+parchment += 5 * np.sin(xx / 6.0) + 4 * np.sin(yy / 4.5)
+drawings = []
+for k in range(8):
+    g = parchment.copy()
+    g[1:3, :] = 50
+    g[-3:, :] = 50
+    g[:, 1:3] = 50
+    g[:, -3:] = 50
+    g[H // 2 - 1 : H // 2 + 1, 4:-4] = 55
+    g[4:-4, W // 2 - 1 : W // 2 + 1] = 55
+    for x in range(6, W - 6, 8):
+        g[4:-4, x] = np.minimum(g[4:-4, x], 110)
+    x0 = 8 + k * 3
+    g[6:30, x0 : x0 + 2] = 25
+    g[8 + k : 11 + k, 8:52] = 25
+    y = 7 + k * 2
+    g[y : y + 2, 10:50] = 22
+    drawings.extend([pack(g)] * 3)
+kept, shots = run(drawings)
 cuts = [round(r["time"] * FPS) for r in kept if r["kind"] == "cut"]
 assert cuts == want, (cuts, [(r["time"], r["kind"], r["pass"]) for r in kept])
 assert len(shots) == 8, len(shots)
