@@ -11,9 +11,40 @@ from PIL import Image, ImageDraw, ImageFont
 
 from core import ff, register, run, save
 
+# Native 4K PNG frames were too large to keep as evidence; 1920 px on the long
+# edge still lets type and light be read. 0 means keep the decoded size.
+MAX_EDGE = 1920
+JPEG_QUALITY = 88
+
+
+def save_frame(image, path, jpeg=False, max_edge=MAX_EDGE):
+    """Write a frame, optionally as JPEG, scaled so the long edge is at most max_edge."""
+    im = image.convert("RGB") if jpeg and image.mode != "RGB" else image
+    if max_edge and max(im.size) > max_edge:
+        scale = max_edge / max(im.size)
+        im = im.resize(
+            (max(1, round(im.width * scale)), max(1, round(im.height * scale))),
+            Image.Resampling.LANCZOS,
+        )
+    if jpeg:
+        im.save(path, quality=JPEG_QUALITY, optimize=True)
+    else:
+        im.save(path)
+    return im
+
 
 def extract(
-    root, f, start, end, step=None, frame=False, crop=None, overview=False, shots=None
+    root,
+    f,
+    start,
+    end,
+    step=None,
+    frame=False,
+    crop=None,
+    overview=False,
+    shots=None,
+    jpeg=False,
+    max_edge=MAX_EDGE,
 ):
     media = root / f["media"]
     stream = ["-map", f"0:{f['video_index']}"]
@@ -24,7 +55,7 @@ def extract(
         name = (
             f"frames/{start}"
             + ("" if not crop else "-" + "-".join(map(str, crop)))
-            + ".png"
+            + (".jpg" if jpeg else ".png")
         )
         raw = run(
             ff(
@@ -42,8 +73,6 @@ def extract(
         )
         if not raw:
             raise ValueError("No frame at or after this time")
-        import io
-
         image = Image.open(io.BytesIO(raw))
         if crop:
             x, y, w, h = crop
@@ -55,7 +84,7 @@ def extract(
             ):
                 raise ValueError("Crop outside frame")
             image = image.crop((x, y, x + w, y + h))
-        image.save(root / name)
+        image = save_frame(image, root / name, jpeg=jpeg, max_edge=max_edge)
         register(root, [name])
         return {"files": [name], "size": image.size}
     cw = 188

@@ -15,6 +15,8 @@ What the viewer hears, how it is shaped, and how it sits against the picture.
 - Check for an audio stream and actual readings first. Separate whole-program loudness, range and peak from per-second energy and spectral centroid.
 - Line up the level curve with the structure: a drop or silence before a payoff, a riser into a reveal. Compare a local trough and recovery to the picture.
 - Voice-over or sync sound: does the voice continue across cuts or change with each shot? `look.py window` lists words beside frame numbers for the cuts in question.
+- For each layer, mark how it enters and how it leaves: a bed that decays under the end card is a different choice from a hard cut to silence; a cold open on sound before picture is a different choice from picture-first. Cite the level curve, true silences and a window on the join. How a tail sounds (a resolving chord, a noise fall, a button) is **seen** or **inferred** from listening; the time of the drop is **measured**. Put enter and leave on that sound row.
+- Voice delivery: one continuous read vs lines separated by pauses, the measured words a minute, and the register (close, announced, conversational) from listening. A gap between lines is **measured** from the transcript; whether it was recorded as one take is **unknown** unless you can hear the breath. Put delivery on the voice row.
 - For pulse claims cite `cut_alignment`: hits / total, radius in seconds, and chance as a percentage of time covered. With zero cuts or no grid, skip the ratio.
 - If authorised listening evidence exists, compare source, distance and texture across a join. Does incoming sound lead the picture or outgoing sound linger? Cite the audible cue separately from levels.
 - Suggest a new sound cue, duck or deliberate gap with an entry and exit tied to action; check clarity on a small speaker.
@@ -22,6 +24,7 @@ What the viewer hears, how it is shaped, and how it sits against the picture.
 ## Devices to look for
 
 - A cold open on sound before picture; a sound bridge across a scene change.
+- Music that resolves with a decay; a hard cut to silence; a button on the last frame.
 - Risers, whooshes, impacts and stingers on cuts or reveals; a button sound at the end.
 - Music ducking under voice; a beat drop on a title; silence or a level drop as emphasis before a payoff.
 - J and L cuts carried by dialogue or effects.

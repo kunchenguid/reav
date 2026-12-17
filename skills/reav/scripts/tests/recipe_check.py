@@ -75,7 +75,7 @@ with tempfile.TemporaryDirectory() as temp:
 
     passed = call("verify", ref, anim)
     claims = {c["claim"]: c["pass"] for c in passed["claims"]}
-    assert passed["pass"] and all(claims.values()), passed
+    assert passed["pass"] and all(v is not False for v in claims.values()), passed
     assert set(claims) == {
         "cut times within 2 frames",
         "shot count",
@@ -107,7 +107,7 @@ with tempfile.TemporaryDirectory() as temp:
     (temp / "moved.json").write_text(json.dumps(moved))
     failed = call("verify", ref, anim, "--recipe", temp / "moved.json", ok=False)
     assert not failed["pass"]
-    assert [c["claim"] for c in failed["claims"] if not c["pass"]] == [
+    assert [c["claim"] for c in failed["claims"] if c["pass"] is False] == [
         "cut times within 2 frames"
     ], failed
     assert "missed 1:52.000; unplanned 1:51.500" in failed["claims"][0]["detail"]
@@ -121,7 +121,7 @@ with tempfile.TemporaryDirectory() as temp:
     cut = call("animatic", temp / "held.json", temp / "out/held.mp4")
     measured(temp / "held", cut["animatic"])
     broke = call("verify", ref, temp / "held", "--recipe", temp / "held.json", ok=False)
-    assert all(c["pass"] for c in broke["claims"]), broke["claims"]
+    assert all(c["pass"] is not False for c in broke["claims"]), broke["claims"]
     wrong = [x for x in broke["choices"] if x["pass"] is False]
     assert wrong == [broke["choices"][0]] and wrong[0]["value"] == 1, broke["choices"]
 

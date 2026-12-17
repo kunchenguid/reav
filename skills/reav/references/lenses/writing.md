@@ -14,6 +14,7 @@ What the video is made of, in what order, where it turns, and how it is shaped f
 - Draft a beat list from sentences, palette changes and the shot sheets. Give each beat a start time, a one-line job and the change that marks it. Check each boundary in the sheets before calling it seen.
 - Write down what the viewer can know **before** each turn, then what becomes newly knowable. Name the question, evidence and payoff where present. Track an early promise to the moment it is answered, revised or left open. For nonverbal work substitute a visual rule, its repeat and the first exception.
 - Compare section boundaries to changes in caption topic, staging, palette, tempo of events or point of view. Check a callback at both ends: what repeats exactly and what now means something different?
+- For each key noun or claim, open a `window` that lists the word beside its frames, or `query.py transcript --contains` to find it. Name how the picture relates: **literal** (shows what the words name), **metaphorical** (a stand-in), **counterpoint** (the picture argues with the words) or **unrelated** (the picture does not pick up the words). Measure the offset from the key word's start to the first frame that holds that image, in frames. Put the relation and the offset in the look row for that picture class. The relation is **seen**; the offset is **measured** when both edges are in the window.
 - If the middle can move without changing the logic, consider a catalogue rather than forcing a three-act arc.
 - Give a fresh writing constraint, e.g. show the consequence first, delay its cause for two demonstrations, then return to the opening composition.
 
@@ -23,13 +24,14 @@ What the video is made of, in what order, where it turns, and how it is shaped f
 - Open loops: a question or promise set early and paid off late (cite both times).
 - Setup and payoff; callbacks; rule of three; reversals; a ticking clock; dramatic irony.
 - Problem, agitation, solution; promise, preview, steps, recap for tutorials.
+- Picture that lands on the key noun; a metaphor that lands a beat later; a recap whose pictures do not pick up the line over them.
 - Trailers: world, inciting incident, escalation montage, title, button.
 - Narrative shorts: status quo, incident, escalating attempts, climax, sting or tag after the title.
 - Packaging: a front-loaded payoff, a face in the first frame, sound-off readability, seamless loops, series hooks and end screens.
 
 ## Tags
 
-Section times from silences, palette changes or boundaries are **measured**. A card or speaker change seen in a tile is **seen**. The purpose of a section and what the viewer feels are **inferred**. Platform performance and the brief are **unknown** from the file.
+Section times from silences, palette changes or boundaries are **measured**. A card or speaker change seen in a tile is **seen**. Picture-to-words relation in a named window is **seen**; the offset in frames is **measured** when both edges are in that window. The purpose of a section and what the viewer feels are **inferred**. Platform performance and the brief are **unknown** from the file.
 
 ## Traps
 

@@ -18,6 +18,7 @@ How fast new pictures arrive, how that speed changes, and what each edit lands o
 - For a cut-on-the-beat claim, open a window on two or three cuts: `window.json` lists beats, onsets and words beside frame numbers. When tempo confidence is low or speech dominates, say the grid is unreliable and fall back to onsets.
 - One-take or few-cut pieces: rhythm lives in movement. Open windows in two or three sections and read `motion_at_beats` (mean change on beat frames against all frames). A ratio well above 1 in several windows supports movement accents on the beat, measured per window; the whole piece stays inferred.
 - For a repeating sequence, check whether action resets at a constant interval even when cut density doesn't change.
+- For a recap or montage, check `query.py repeats` and the shot sheets: does it reuse earlier shots or show new angles of the same action? A picture match at a lag is **measured**; whether those frames are the same take is **seen** in the tiles. Carry reuse or fresh coverage as the reference does, not as a taste rule. Put that choice in the look row for that class.
 - For a match, track eye position, screen direction or action phase across the join. Test a nearby ordinary join as a control. Give a reproducible cue (“cut while the hand covers the edge; resume on its exit”), not just “fast montage”.
 
 ## Devices to look for
@@ -28,6 +29,7 @@ How fast new pictures arrive, how that speed changes, and what each edit lands o
 - J cuts (the next shot's sound starts before its picture) and L cuts (sound continues over the next picture): words that cross a cut in `window.json`.
 - Cuts on beats or downbeats through a montage, a shot held for a bar, a sound hit on a cut.
 - Jump cuts that remove breaths in talking-head pieces.
+- A recap that flashes earlier shots; a recap that covers the same action from new angles.
 - Speed ramps, punch-ins and freeze frames that change pace without a new shot.
 - Wipes, whip pans and full-frame occlusions that hide a join; dissolves and fades that mark time passing.
 

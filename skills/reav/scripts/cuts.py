@@ -29,7 +29,7 @@ PASSES = {
     "change spike": {
         "detector": "reav",
         "finds": "cut",
-        "limits": "An isolated jump in mean frame change on 64x36 grey frames (at least 8/255, 3x the three frames before, 1.5x the three after). Finds cuts the scene score under-rates; a sudden move, flash or something covering the lens can also trigger it.",
+        "limits": "An isolated jump in mean frame change on 64x36 grey frames (at least 8/255, 3x the three frames before, 1.5x the three after), or a jump of 8/255 taller than both neighbouring frames. Finds cuts the scene score under-rates and cuts about three frames apart in a locked frame; a sudden move, flash or something covering the lens can also trigger it.",
     },
     "scored jump": {
         "detector": "reav",
@@ -44,7 +44,7 @@ PASSES = {
     "blend test": {
         "detector": "reav",
         "finds": "dissolve",
-        "limits": "A frame that matches the average of the frames 0.25, 0.5 or 1 s either side, with no single jump explaining the change. Dark ends are skipped; time is the middle of the blend.",
+        "limits": "A frame that matches the average of the frames 0.1, 0.25, 0.5 or 1 s either side, with no single jump explaining the change. Dark ends are skipped; time is the middle of the blend. A short blend between similar pictures can still read as one shot; confirm with a window look.",
     },
     "held-to-held change": {
         "detector": "reav",
@@ -174,6 +174,13 @@ def find_transitions(G, times, fps, scores, jump=JUMP):
                 after = max(c[i + 1 : i + 4] + [0.5])
                 if c[i] >= 1.5 * before and c[i] >= 1.5 * after:
                     hard[i] = scores[i]
+    # Isolated-spike windows look three frames either side, so a cut three
+    # frames later counts as this cut's "after" and hides a locked-frame burst.
+    for i in range(1, n):
+        if i in hard:
+            continue
+        if c[i] >= 8 and c[i] > c[i - 1] and (i + 1 >= n or c[i] > c[i + 1]):
+            hard[i] = None
     runs = []
     i = 0
     while i < n:
@@ -222,8 +229,15 @@ def find_transitions(G, times, fps, scores, jump=JUMP):
     taken = np.zeros(n + 1, int)
     taken[1:] = np.cumsum([i in bounds for i in range(n)])
     cand = []
+    quarter = max(2, round(fps * 0.25))
     for k in sorted(
-        {max(2, round(fps * 0.25)), max(3, round(fps * 0.5)), max(4, round(fps * 1.0))}
+        {
+            2,
+            max(2, round(fps * 0.1)),
+            quarter,
+            max(3, round(fps * 0.5)),
+            max(4, round(fps * 1.0)),
+        }
     ):
         if n - k <= k:
             continue
@@ -232,13 +246,16 @@ def find_transitions(G, times, fps, scores, jump=JUMP):
         widest = np.lib.stride_tricks.sliding_window_view(cons[1:], 2 * k).max(1)[
             : len(idx)
         ]
+        # Short windows catch a blend under 0.25 s; similar pictures sit below
+        # the 20/255 bar the longer windows need.
+        short = k < quarter
         keep = (
             ~near_flat[idx]
             & ~flat[idx - k]
             & ~flat[idx + k]
             & (means[idx - k] >= 30)
             & (means[idx + k] >= 30)
-            & (dab >= 20)
+            & (dab >= (10 if short else 20))
             & (taken[idx + k + 1] - taken[idx - k] == 0)
             & ~(widest > 0.5 * dab)
         )
@@ -247,8 +264,10 @@ def find_transitions(G, times, fps, scores, jump=JUMP):
             err = float(np.abs(M - (A + B) / 2).mean())
             zd = float(np.abs(z(i - k) - z(i + k)).mean())
             if err < 0.25 * d:
-                if zd < 0.45:
-                    continue  # same picture at another brightness: a fade within the shot
+                # Long windows: zd under 0.45 is a fade of the same picture.
+                # Short windows still skip a pure brightness change (zd ~ 0).
+                if zd < (0.12 if short else 0.45):
+                    continue
                 cand.append((i, k, d, err, "dissolve"))
             elif d >= 30 and zd >= 0.6 and i - 2 * k >= 0 and i + 2 * k < n:
                 # Still before, still after, a different picture, but not a blend.

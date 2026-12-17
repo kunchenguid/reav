@@ -14,6 +14,7 @@ How shots are framed, who moves relative to what, and how the camera moves.
 
 - Read framing from the shot sheets: one tile per shot, so a count of sizes is a count of shots.
 - Choose a stable landmark. At entrance, turn and exit note subject height as a fraction of frame, headroom, sightline, negative space, foreground overlaps and background lines. In a two-person scene trace who crosses whose line and when the frame gives the next speaker space.
+- When speech or type names a thing, open the frame at that word: is the named thing in shot, a stand-in, a contradiction or something else? How many frames from the word to the image that holds? The writing lens names the relation; this lens cites the frame.
 - Movement needs consecutive frames: `look.py window` at the native rate. Track two stationary points at different depths. Consistent position change across frames suggests a pan, tilt, push or handheld drift; give the frame range.
 - Punch-in (a digital zoom in the edit): same angle, tighter framing, softer detail, often on a cut in a talking head.
 - Give a setup a reader can mark out: camera height relative to subject, near and far planes, start and end marks and the cue to move or hold.

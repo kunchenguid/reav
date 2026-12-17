@@ -76,6 +76,16 @@ with tempfile.TemporaryDirectory() as temp:
     assert added["piper"]["roles"] == ["voice"], got["add"]
     assert [row["program"] for row in got["cautions"]] == ["say"], got["cautions"]
     assert "licen" in got["cautions"][0]["caution"], got["cautions"]
+    assert "finished" in got["cautions"][0]["caution"], got["cautions"]
+
+    stand_in(bin_, "espeak", "")
+    got = report(bin_)
+    names = [row["program"] for row in got["cautions"]]
+    assert "espeak" in names and "say" in names, got["cautions"]
+    espeak = next(row for row in got["cautions"] if row["program"] == "espeak")
+    assert "formant" in espeak["caution"] and "before making" in espeak["caution"], (
+        espeak
+    )
 
     with_type = Path(temp) / "bin-type"
     with_type.mkdir()

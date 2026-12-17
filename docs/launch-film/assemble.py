@@ -199,6 +199,8 @@ def main():
             str(a.crf),
             "-pix_fmt",
             "yuv420p",
+            "-video_track_timescale",
+            str(int(fps) * 1000),
             "-color_primaries",
             "bt709",
             "-color_trc",
@@ -237,6 +239,24 @@ def main():
     enc.stdin.close()
     if enc.wait() or k != total:
         raise SystemExit(f"encoding failed, or {k} frames were written for {total}")
+    probed = subprocess.check_output(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-show_entries",
+            "format=duration",
+            "-of",
+            "default=noprint_wrappers=1:nokey=1",
+            str(out),
+        ],
+        text=True,
+    ).strip()
+    got = float(probed)
+    if abs(got - cues["duration"]) > 2 / fps + 0.05:
+        raise SystemExit(
+            f"duration {got:.3f} s, recipe {cues['duration']:.3f} s"
+        )
     per_second = flashes(out, fps, w, h)
     worst, when = int(per_second.max()), int(per_second.argmax()) / fps
     busy = {
@@ -255,6 +275,7 @@ def main():
                 "file": str(out),
                 "frames": k,
                 "size": [w, h],
+                "duration_s": got,
                 "most_swings_in_a_second": worst,
                 "at_s": when,
                 "most_swings_by_beat": busy,
