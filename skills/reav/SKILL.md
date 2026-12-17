@@ -95,10 +95,13 @@ Read each lens as you reach it, not all at installation. Use the same moments ac
 - [Type and graphics](references/lenses/type.md): what stays readable, where and for how long.
 - [Writing and structure](references/lenses/writing.md): sections, hooks, promises, payoffs and packaging.
 
+To locate a line, use `transcript --contains` with a literal phrase. It ignores case and extra whitespace within each segment. Matches give the whole segment and its times, without word timings. A phrase split across segments won't match. Search reads up to 64 MiB per input JSON file.
+
 Replace these example seconds with times in the video; ranges include start and exclude end, and an end past the video's end means to the end.
 
 ```sh
 uv run "$S/query.py" "$E" shots 50 60
+uv run "$S/query.py" "$E" transcript --contains "come back"
 uv run "$S/look.py" "$E" shots 50 60
 uv run "$S/look.py" "$E" sheet 50 60 --step 0.25
 uv run "$S/look.py" "$E" strip 55.5 57
