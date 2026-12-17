@@ -5,7 +5,8 @@
 """Frame stills stay native unless --max-edge is passed; --jpeg is optional.
 
 save_frame does not cap by default. look.py --jpeg on the shipped 3-frame
-sting writes a .jpg at native size; --max-edge N scales the long edge.
+sting writes a .jpg at native size; --max-edge N scales the long edge and
+writes a distinct file so the native frame is not overwritten.
 """
 
 import json
@@ -56,7 +57,14 @@ with tempfile.TemporaryDirectory() as temp:
     png = call("look", root, "frame", "0")
     assert png["files"][0].endswith(".png"), png
     assert png["size"] == [640, 360], png["size"]
+    native = root / png["files"][0]
     small = call("look", root, "frame", "0", "--max-edge", "320")
     assert max(small["size"]) == 320, small["size"]
+    assert small["files"][0] != png["files"][0], small
+    assert native.is_file() and Image.open(native).size == (640, 360)
+    assert "-320" in small["files"][0], small
+    both = call("look", root, "frame", "0", "--jpeg", "--max-edge", "320")
+    assert both["files"][0].endswith(".jpg") and "-320" in both["files"][0], both
+    assert native.is_file()
 
 print("look_frame passed")

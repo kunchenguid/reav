@@ -9,8 +9,9 @@ one shot: the change-spike pass's three-frame window already held the previous
 cut, and similar pictures scored under 0.3. A local-maximum rule without a
 ratio then marked pans, jitter and the steps of a dissolve as cuts.
 
-The detector must find the burst; it must not invent cuts on a pan, jitter or
-an eased move; and a short distinct-picture dissolve is one join, two shots.
+The detector must find the burst; it must not invent cuts on a pan, jitter,
+an eased move, a push, a light step or a glint; a short distinct-picture
+dissolve is one join, two shots; a fade to black then a cut is a fade.
 """
 
 import sys
@@ -151,9 +152,9 @@ def shift(g, dx, dy=0.0):
 
 base = stripes()
 
-# Slow pan, 0.5 px/frame, 240 frames: motion, not cuts.
+# Slow pan, 0.5 px/frame, 240 frames: motion, not cuts or dissolves.
 kept, shots = run([shift(base, 0.5 * i) for i in range(240)])
-assert not cuts_of(kept), [(r["time"], r["kind"], r["pass"]) for r in kept]
+assert kept == [], [(r["time"], r["kind"], r["pass"]) for r in kept]
 assert len(shots) == 1, (len(shots), [r["kind"] for r in kept])
 
 # Integer 1 px/frame pan, 150 frames.
@@ -181,6 +182,86 @@ assert len(shots) == 1, (len(shots), [(r["time"], r["kind"], r["pass"]) for r in
 speed = 1 + np.sin(np.linspace(0, np.pi, 150))
 x = np.cumsum(speed)
 kept, shots = run([pack(np.roll(base, int(round(xi)), 1)) for xi in x])
+assert not cuts_of(kept), [(r["time"], r["kind"], r["pass"]) for r in kept]
+assert len(shots) == 1, (len(shots), [(r["time"], r["kind"], r["pass"]) for r in kept])
+
+
+def zoom(g, scale):
+    h, w = g.shape
+    cy, cx = (h - 1) / 2.0, (w - 1) / 2.0
+    yy, xx = np.indices((h, w), dtype=np.float32)
+    src_y = np.clip((yy - cy) / scale + cy, 0, h - 1)
+    src_x = np.clip((xx - cx) / scale + cx, 0, w - 1)
+    y0, x0 = np.floor(src_y).astype(int), np.floor(src_x).astype(int)
+    y1, x1 = np.minimum(y0 + 1, h - 1), np.minimum(x0 + 1, w - 1)
+    wy, wx = src_y - y0, src_x - x0
+    a = g[y0, x0].astype(np.float32)
+    b = g[y0, x1].astype(np.float32)
+    c = g[y1, x0].astype(np.float32)
+    d = g[y1, x1].astype(np.float32)
+    out = (
+        a * (1 - wx) * (1 - wy)
+        + b * wx * (1 - wy)
+        + c * (1 - wx) * wy
+        + d * wx * wy
+    )
+    return pack(np.clip(out, 0, 255))
+
+
+# A slow dolly/zoom push inside one shot is not a dissolve.
+kept, shots = run([zoom(piece, 1.0 + 0.004 * i) for i in range(80)])
+assert kept == [], [(r["time"], r["kind"], r["pass"]) for r in kept]
+assert len(shots) == 1, len(shots)
+
+# A 1 s brightness ramp of the same picture is not a dissolve.
+pic = grey(40, 180, (10, 16, 14, 14))
+ramp = [pic] * 12
+for i in range(24):
+    t = (i + 1) / 24
+    ramp.append(np.clip(pic.astype(np.float32) + t * 50, 0, 255).astype(np.uint8))
+ramp += [np.clip(pic.astype(int) + 50, 0, 255).astype(np.uint8)] * 12
+kept, shots = run(ramp)
+assert kept == [], [(r["time"], r["kind"], r["pass"]) for r in kept]
+assert len(shots) == 1, len(shots)
+
+# A ~1 s fade to black, then a cut, is a fade, not a short dissolve.
+a, b = grey(40, 200, (8, 8, 18, 18)), grey(40, 200, (8, 16, 18, 18))
+fade_cut = [a] * 24
+for i in range(24):
+    t = (i + 1) / 24
+    fade_cut.append(
+        np.clip(a.astype(np.float32) * (1 - t), 0, 255).astype(np.uint8)
+    )
+fade_cut += [grey(0)] * 8 + [b] * 24
+kept, shots = run(fade_cut)
+assert not any(r["kind"] == "dissolve" for r in kept), (
+    [(r["time"], r["kind"], r["pass"], r["transition_s"]) for r in kept]
+)
+assert any(r["kind"].startswith("fade") for r in kept), (
+    [(r["time"], r["kind"], r["pass"]) for r in kept]
+)
+
+# Light stepping every 3 frames in a locked shot is not a burst of cuts.
+# Same picture, brighter: the spike pass's neighbours can look quiet, but
+# the picture after the jump is not a different picture.
+step = grey(40, 160, (8, 12, 18, 28))
+light = []
+for k in range(10):
+    level = np.clip(step.astype(int) + k * 10, 0, 255).astype(np.uint8)
+    light.extend([level] * 3)
+kept, shots = run(light)
+assert not cuts_of(kept), [(r["time"], r["kind"], r["pass"]) for r in kept]
+assert len(shots) == 1, (len(shots), [(r["time"], r["kind"], r["pass"]) for r in kept])
+
+# A glint sweeping a static chip is not a cut.
+chip = np.full((H, W), 40, np.uint8)
+chip[8:24, 10:48] = 140
+glint = []
+for x in range(W):
+    g = chip.copy()
+    g[:, x : min(W, x + 3)] = np.clip(g[:, x : min(W, x + 3)].astype(int) + 90, 0, 255)
+    glint.append(pack(g))
+kept, shots = run(glint)
 assert not cuts_of(kept), [(r["time"], r["kind"], r["pass"]) for r in kept]
 assert len(shots) == 1, (len(shots), [(r["time"], r["kind"], r["pass"]) for r in kept])
 

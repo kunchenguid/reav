@@ -53,6 +53,7 @@ def extract(
         name = (
             f"frames/{start}"
             + ("" if not crop else "-" + "-".join(map(str, crop)))
+            + (f"-{max_edge}" if max_edge else "")
             + (".jpg" if jpeg else ".png")
         )
         raw = run(
