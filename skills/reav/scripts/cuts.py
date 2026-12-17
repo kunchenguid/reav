@@ -3,7 +3,10 @@
 Ported from the vre 1.1.0 helper (detect_cuts_ffmpeg, video_pass, tiny_gray,
 find_transitions, build_shots), which was tuned on six kinds of video. The
 pixel arithmetic is vectorised; every threshold and test order is the helper's,
-plus one added pass, the scored jump.
+plus one added pass, the scored jump. A highlight, glint or object that
+steps to a new position or brightness and then holds for about 3 frames
+inside a locked shot can split into false cuts; confirm suspicious rapid
+cuts in a locked shot with a window look.
 """
 
 import re
@@ -29,7 +32,7 @@ PASSES = {
     "change spike": {
         "detector": "reav",
         "finds": "cut",
-        "limits": "An isolated jump in mean frame change on 64x36 grey frames (at least 8/255, 3x the frames before, 1.5x the frames after). The first pass looks three frames either side; a second pass uses one or two, so a locked-frame burst about three frames apart is not hidden by the next cut, and only when neighbouring frames are quiet relative to the spike, the picture after it is a different picture, and that new picture lasts. Grain on a still is not a hold failure; a light step or a glint in one shot is not a cut.",
+        "limits": "An isolated jump in mean frame change on 64x36 grey frames (at least 8/255, 3x the frames before, 1.5x the frames after). The first pass looks three frames either side; a second pass uses one or two, so a locked-frame burst about three frames apart is not hidden by the next cut, and only when neighbouring frames are quiet relative to the spike, the picture after it is a different picture, and that new picture lasts. Grain on a still is not a hold failure. A highlight, glint or object that steps to a new position or brightness and then holds for about 3 frames inside a locked shot can split into false cuts; confirm suspicious rapid cuts in a locked shot with a window look.",
     },
     "scored jump": {
         "detector": "reav",

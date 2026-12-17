@@ -58,7 +58,7 @@ Name the form and the unit that explains the piece. Read the matching guide now;
 
 Motion graphics without a story read with [the motion guide](references/forms/motion.md), leading with edit, type and colour.
 
-Each measured boundary names its kind (cut, dissolve, fade, wipe or move) and the pass that found it. A flagged long shot, over 60 s with no boundary, can still contain hidden transitions. Compare palette changes and matching stretches before calling it a single take. Let looking overrule a detector.
+Each measured boundary names its kind (cut, dissolve, fade, wipe or move) and the pass that found it. A flagged long shot, over 60 s with no boundary, can still contain hidden transitions. Compare palette changes and matching stretches before calling it a single take. Let looking overrule a detector. A highlight, glint or object that steps to a new position or brightness and then holds for about 3 frames inside a locked shot can split into false cuts; confirm those rapid cuts with a window look.
 
 ## Optional local checks
 

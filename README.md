@@ -232,7 +232,10 @@ cleanup.
 - Shot sheets and overviews sample the source; unsampled intervals have not
   been watched. Cut detection can miss edits or mistake effects for cuts, and a
   long detected shot may hide transitions. A short blend between similar
-  pictures can still read as one shot; confirm with a window look.
+  pictures can still read as one shot; confirm with a window look. A
+  highlight, glint or object that steps to a new position or brightness and
+  then holds for about 3 frames inside a locked shot can split into false
+  cuts; confirm suspicious rapid cuts in a locked shot with a window look.
 - Tempo and beat grids are estimates and can land at half or double tempo.
   Captions, transcription and OCR can be wrong or incomplete; motion estimates
   do not identify a camera rig.
