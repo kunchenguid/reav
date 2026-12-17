@@ -195,6 +195,17 @@ with tempfile.TemporaryDirectory() as temp:
     page = (root / "index.html").read_text()
     assert '"to_words":"literal"' in page and '"verdict":"gaps"' in page, page
     assert "Viewer review" in page and "Compare" in page, page
+    assert "<dt>Offset</dt>" in page, page
+
+    del board["recipe"]["look"][0]["to_words"]
+    (root / "board.json").write_text(json.dumps(board))
+    call("board", root)
+    look = part((root / "teardown.md").read_text(), "### Look to carry\n", "### Sound to carry\n")
+    assert "- Offset: key image on the noun, +0 frames" in look, look
+    assert "- Picture to words:" not in look, look
+    page = (root / "index.html").read_text()
+    assert "<dt>Offset</dt>" in page, page
+    assert '"offset":"key image on the noun, +0 frames"' in page, page
 
     board["recipe"]["look"][0]["to_words"] = "decorative"
     (root / "board.json").write_text(json.dumps(board))
