@@ -1062,10 +1062,23 @@ def place(v, frame):
     cam_d.dof.keyframe_insert("aperture_fstop", frame=frame)
 
 
+def fcurves(action):
+    """Blender 5 keeps curves in layers, strips and channel bags; 4.x on the action."""
+    if hasattr(action, "fcurves"):
+        return list(action.fcurves)
+    return [
+        fc
+        for layer in action.layers
+        for st in layer.strips
+        for bag in st.channelbags
+        for fc in bag.fcurves
+    ]
+
+
 def linear_keys(idblock):
     ad = idblock.animation_data
     if ad and ad.action:
-        for fc in ad.action.fcurves:
+        for fc in fcurves(ad.action):
             for kp in fc.keyframe_points:
                 kp.interpolation = "LINEAR"
 
@@ -1411,7 +1424,7 @@ def ex2(n=88):
                 max(0, min(10, (f - 18) // 6 + 1)) / 10 + 0.001
             )
             val.outputs[0].keyframe_insert("default_value", frame=f)
-        for fc in val.id_data.animation_data.action.fcurves:
+        for fc in fcurves(val.id_data.animation_data.action):
             for kp in fc.keyframe_points:
                 kp.interpolation = "CONSTANT"
     return glide(
@@ -1580,22 +1593,37 @@ S.view_settings.view_transform = "AgX"
 S.view_settings.look = "AgX - Medium High Contrast"
 
 prefs = bpy.context.preferences.addons["cycles"].preferences
-try:
-    prefs.compute_device_type = "METAL"
+S.cycles.device = "CPU"
+for kind in ("OPTIX", "CUDA", "HIP", "ONEAPI", "METAL"):
+    try:
+        prefs.compute_device_type = kind
+    except TypeError:  # this build has no such backend
+        continue
     prefs.get_devices()
-    for d in prefs.devices:
-        d.use = d.type == "METAL"
-    S.cycles.device = "GPU"
-except Exception as exc:  # noqa: BLE001
-    print("GPU not available, rendering on CPU:", exc)
+    if any(d.type == kind for d in prefs.devices):
+        for d in prefs.devices:
+            d.use = d.type == kind
+        S.cycles.device = "GPU"
+        break
+print("rendering on", S.cycles.device, prefs.compute_device_type, flush=True)
 
 # Bloom from the light table and bright edges, as a lens gives.
-S.use_nodes = True
-nt = S.node_tree
-nt.nodes.clear()
+if hasattr(S, "compositing_node_group"):  # Blender 5
+    nt = bpy.data.node_groups.new("finish", "CompositorNodeTree")
+    nt.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    S.compositing_node_group = nt
+    comp = nt.nodes.new("NodeGroupOutput")
+else:
+    S.use_nodes = True
+    nt = S.node_tree
+    nt.nodes.clear()
+    comp = nt.nodes.new("CompositorNodeComposite")
 rl = nt.nodes.new("CompositorNodeRLayers")
 glare = nt.nodes.new("CompositorNodeGlare")
-glare.glare_type = "BLOOM"
+if "Type" in glare.inputs:
+    glare.inputs["Type"].default_value = "Bloom"
+else:
+    glare.glare_type = "BLOOM"
 for name, value in (
     ("Threshold", 1.4),
     ("Strength", 0.55),
@@ -1604,7 +1632,6 @@ for name, value in (
 ):
     if name in glare.inputs:
         glare.inputs[name].default_value = value
-comp = nt.nodes.new("CompositorNodeComposite")
 nt.links.new(rl.outputs["Image"], glare.inputs["Image"])
 nt.links.new(glare.outputs["Image"], comp.inputs["Image"])
 

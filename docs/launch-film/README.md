@@ -79,7 +79,7 @@ Licences of what the film uses: Blender is GPL (its renders are not covered by i
 
 ## Make it again
 
-`cues.json` is the clock: beats, cuts, hits and narration. `recipe.json` is the plan `verify.py` checks. The steps need [uv](https://docs.astral.sh/uv/), ffmpeg, Blender 4.5 and the fonts above (set `FILM_FONTS` to their folder if they are not installed). `sound.py` downloads about 390 MB of model weights and a soundfont into its work folder on first run.
+`cues.json` is the clock: beats, cuts, hits and narration. `recipe.json` is the plan `verify.py` checks. The steps need [uv](https://docs.astral.sh/uv/), ffmpeg, Blender 4.5 or 5.2 and the fonts above (set `FILM_FONTS` to their folder if they are not installed). `sound.py` downloads about 390 MB of model weights and a soundfont into its work folder on first run.
 
 ```sh
 W=/tmp/reav-film && mkdir -p "$W"
